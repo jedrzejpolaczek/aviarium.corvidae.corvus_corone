@@ -7,6 +7,7 @@
 | Name | Type | Required | Notes |
 | --- | --- | --- | --- |
 | id | string | yes | Performance Record UUID (RFC 4122 v4) |
+| schema_version | string | yes | Version of the entity schema this record conforms to, e.g. `0.0.3`. Governs the shape of the record, not the identity of the entity. See [13-schema-versioning.md](13-schema-versioning.md). Added 2026-09-10, REF-TASK-0057: own field, not inherited from Run and not versioned only through the file format — see the size-cost analysis in [10-file-formats.md](10-file-formats.md) §3.3, grounded in the `id` column's measured cost in ADR-010 |
 | run_id | string | yes | ID of the Run this record belongs to |
 | evaluation_number | int | yes | Number of objective evaluations completed so far in this Run |
 | elapsed_time | float | yes | Wall-clock seconds elapsed since Run start |

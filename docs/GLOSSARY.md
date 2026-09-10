@@ -485,7 +485,7 @@ Terms are listed alphabetically within sections.
 
 ### code_reference
 
-**Definition:** A version-pinned pointer to the executable Implementation of an Algorithm Instance — either a git commit SHA (e.g., `git+https://github.com/org/repo@abc1234`) or a pinned package version string (e.g., `optuna==3.6.1`). The `code_reference` is the reproducibility anchor for every Run: it must be resolvable and refer to an immutable artifact; branch names and `HEAD` are forbidden.
+**Definition:** A version-pinned pointer to the executable Implementation of an Algorithm Instance — either a git commit SHA (e.g., `git+https://github.com/org/repo@abc1234`) or a pinned package version string (e.g., `optuna==3.6.1`). The `code_reference` is the reproducibility anchor for every Run: it must refer to an immutable artifact; branch names and `HEAD` are forbidden by form, checked unconditionally at registration. Whether it actually resolves is checked best-effort — attempted when network access is available, never a hard requirement for registration to succeed (ADR-032).
 
 **Distinguished from:** `framework` and `framework_version` fields (which describe the library environment). The `code_reference` points to the exact artifact that produced experimental results; the framework fields provide environment context for reproduction.
 

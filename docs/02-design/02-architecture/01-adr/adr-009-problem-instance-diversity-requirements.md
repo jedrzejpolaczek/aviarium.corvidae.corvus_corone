@@ -20,7 +20,8 @@ CONNECTS TO:
 
 ---
 
-**Status:** Accepted
+**Status:** Accepted; the Enforcement section is superseded by ADR-013, ADR-015 and ADR-020 —
+see [ADR-031](adr-031-adr-009-enforcement-section-superseded.md)
 
 **Date:** 2026-03-24
 

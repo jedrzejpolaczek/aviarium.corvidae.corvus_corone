@@ -12,7 +12,8 @@ CONNECTS TO:
 
 ---
 
-**Status:** Accepted
+**Status:** Accepted; the `InterfaceViolationError` taxonomy-table row is narrowed to Algorithm
+only by [ADR-033](adr-033-interface-violation-error-is-algorithm-only.md)
 
 **Date:** 2026-09-08
 

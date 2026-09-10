@@ -1,13 +1,14 @@
 # Data Format Specification
 
-> **Current schema version: `0.0.3`.**
-> Moved from `0.0.2` by REF-TASK-0042, which added `deprecated`, `deprecation_reason` and
-> `superseded_by` to the Problem Instance and Algorithm Instance schemas. ADR-020 records the
+> **Current schema version: `0.0.4`.**
+> Moved from `0.0.2` to `0.0.3` by REF-TASK-0042, which added `deprecated`, `deprecation_reason`
+> and `superseded_by` to the Problem Instance and Algorithm Instance schemas. ADR-020 records the
 > supersession model and states that the contract already defines those fields; it did not.
-> Every entity record except the Performance Record carries this value in its `schema_version`
-> field; for the Performance Record it is undecided (REF-TASK-0057). The version governs the
-> *shape* of the records, not the identity or lifecycle of the entities they describe. The rules
-> for bumping it, and for reading an artifact whose version differs, are in
+> Moved from `0.0.3` to `0.0.4` on 2026-09-10 by REF-TASK-0057, which added `schema_version`
+> itself to the Performance Record schema — the one entity that previously lacked it.
+> Every entity record now carries this value in its `schema_version` field. The version governs
+> the *shape* of the records, not the identity or lifecycle of the entities they describe. The
+> rules for bumping it, and for reading an artifact whose version differs, are in
 > [13-schema-versioning.md](13-schema-versioning.md).
 >
 > The version stays below `1.0.0` until the V1 release. Pre-release schema changes are therefore
@@ -66,7 +67,7 @@ Bulk data storage (e.g., high-volume Performance Records) uses **Parquet with sn
 flowchart TD
     PI["**ProblemInstance**\nid · name · version\ndimensions · provenance"]
     AI["**AlgorithmInstance**\nid · name · version\nalgorithm_family · code_reference"]
-    S["**Study**\nid · research_question\nrepetitions · seed_strategy"]
+    S["**Study**\nid · research_question\nrepetitions · root_seed"]
     E["**Experiment**\nid · study_id\nstatus · platform"]
     R["**Run**\nid · seed · status\nproblem_id · algorithm_id"]
     PR["**PerformanceRecord**\nid · run_id\neval_number\nobjective_value · best_so_far"]

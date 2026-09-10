@@ -47,8 +47,9 @@
 
 **Every runtime dependency MUST be under a free software licence whose terms AGPL-3.0-or-later can satisfy. MIT, BSD-2-Clause, BSD-3-Clause, Apache-2.0, ISC, PSF-2.0, LGPL and GPL-3.0-or-later all qualify. Proprietary and source-available-but-not-free licences do not, and neither does GPL-2.0-only, which is incompatible with version 3. A `licensecheck` step in CI MUST fail the build when a non-qualifying dependency is introduced.**
 
-- Source: ADR-006; CONST-COM-01
-- Connects to: `docs/02-design/02-architecture/01-adr/adr-006-python-version-and-platform-constraints.md`; `docs/02-design/01-software-requirement-specification/05-constraints/03-const-community.md` CONST-COM-01
+- Source: ADR-022 (supersedes the licensing clauses of ADR-006); CONST-COM-01
+- Connects to: `docs/02-design/02-architecture/01-adr/adr-022-agpl-licence-and-dependency-policy.md`; `docs/02-design/02-architecture/01-adr/adr-006-python-version-and-platform-constraints.md` (superseded licensing clauses); `docs/02-design/01-software-requirement-specification/05-constraints/03-const-community.md` CONST-COM-01
+  *(Corrected 2026-09-10: this constraint's content — AGPL-3.0-or-later, GPL-2.0-only excluded — already matched ADR-022's dependency-policy inversion, but the citation named only the superseded ADR-006.)*
 
 ## CONST-TECH-07
 

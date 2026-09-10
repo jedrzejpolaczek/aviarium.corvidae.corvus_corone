@@ -86,7 +86,11 @@ statistical tests or generate the full report. Used for partial or custom analys
 - `algorithm_ids: list[str]` — two or more algorithm IDs to compare
 - `metric_name: str` — metric name from 03-metric-taxonomy/01-index.md
 - `test_config: TestConfig` — `{ test: str, alpha: float }` (e.g., `"wilcoxon"`, `0.05`)
-- returns: `StatisticalTestResult` — `{ test_name, p_value, p_value_adjusted, correction_method, effect_size, effect_size_measure, conclusion_scope, pre_registered }`
+- returns: `StatisticalTestResult` — `{ test_name, test_statistic, p_value, p_value_adjusted, correction_method, effect_size, effect_size_measure, conclusion_scope, pre_registered }`
+  - `test_statistic` is the raw statistic value the test produced (e.g. the Wilcoxon `W` or the
+    Kruskal-Wallis `H`), before any correction is applied. Added 2026-09-10, REF-TASK-0055 — it
+    is the one field `02-statistical-methodology.md` §3.9's per-hypothesis output needed that
+    genuinely belongs on the math result rather than on the report-level wrapper §3.9 now defines
   - `p_value` is uncorrected; `p_value_adjusted` is the value after the family-wise
     correction, and `correction_method` names it. Both are reported: FR-16 requires the
     method and the adjusted values in the Researcher Report, and
@@ -96,6 +100,11 @@ statistical tests or generate the full report. Used for partial or custom analys
   - `effect_size_measure` names the measure `effect_size` holds: `cliffs_delta` for every
     pairwise comparison, `eta_squared` for a Kruskal-Wallis omnibus, which has no pairwise
     form (§4.1, §3.5)
+  - `StatisticalTestResult` is the pure, per-comparison math result. It is not what the
+    Researcher Report renders one row of — that is `HypothesisTestSummary`
+    (`02-statistical-methodology.md` §3.9), a report-level wrapper the Reporting Engine
+    constructs by pairing a `StatisticalTestResult` with the `hypothesis_id` and run counts that
+    only Study/ResultAggregate context can supply. This function does not construct that wrapper
 
 **Semantics:**
 Applies a specified statistical test to compare algorithms on a single metric.

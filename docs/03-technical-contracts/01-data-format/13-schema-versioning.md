@@ -20,7 +20,7 @@ Schema versions follow **semantic versioning** `MAJOR.MINOR.PATCH`:
 | `PATCH` | A **correction** — typo fixes, clarifying text, no structural change | `1.0.0` → `1.0.1` |
 
 The current schema version is declared at the top of [`01-index.md`](01-index.md).
-It is `0.0.3` and stays below `1.0.0` until the V1 release, so pre-release schema changes are
+It is `0.0.4` and stays below `1.0.0` until the V1 release, so pre-release schema changes are
 not breaking changes and do not owe a migration guide.
 
 ---
@@ -73,12 +73,15 @@ Algorithm Instance record:  schema_version
 Study record:               schema_version
 Experiment record:          schema_version  (+ runner_version, platform details)
 Run record:                 schema_version
+Performance Record:         schema_version
 ResultAggregate:            schema_version
 Report:                     schema_version
 ```
 
-The Performance Record is not listed. Whether it carries the field, inherits it from its Run,
-or is versioned through its file format is undecided (REF-TASK-0057).
+**Performance Record carries its own field** (decided 2026-09-10, REF-TASK-0057) rather than
+inheriting from its Run or being versioned only through the file format — see
+[07-performance-record.md](07-performance-record.md) and the cost analysis in
+[10-file-formats.md](10-file-formats.md) §3.3.
 
 The full reproducibility provenance tuple stored in an Experiment record is:
 

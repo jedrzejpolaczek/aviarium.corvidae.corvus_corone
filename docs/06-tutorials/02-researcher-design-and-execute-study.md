@@ -222,7 +222,6 @@ study = cc.create_study(
     algorithm_ids=selected_algorithms,
     repetitions=10,
     budget=50,
-    seed_strategy="sequential",
     sampling_strategy="log_scale_plus_improvement",
     log_scale_schedule={"base_points": [1, 2, 5], "multiplier_base": 10},
     improvement_epsilon=None,

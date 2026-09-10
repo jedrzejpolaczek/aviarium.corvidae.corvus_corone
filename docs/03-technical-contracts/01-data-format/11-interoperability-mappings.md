@@ -69,20 +69,23 @@ current reference implementation: `cocopp` ≥ 2.6). The legacy `BBOBOldDataForm
 
 Each `export(experiment, "coco")` call returns an `information_loss_manifest` list. The following
 items are always evaluated; items that do not apply to the specific export (e.g., no `null`
-`known_optimum`) are omitted from the returned manifest.
+`known_optimum`) are omitted from the returned manifest. **Blocks export** is a per-item
+property, not derived from severity — `LOSS-COCO-01` is critical and does not block;
+`LOSS-COCO-05` is critical and does (`ManifestItem.blocks_export`,
+`02-interface-contracts/08-ecosystem-bridge-interface.md`, REF-TASK-0053).
 
-| Manifest Key | Severity | Condition | Description |
-|---|---|---|---|
-| `LOSS-COCO-01` | **critical** | Any `ProblemInstance.objective.known_optimum` is `null` | COCO column 2 requires `f(x)−f_opt`; gap cannot be computed without the known optimum. `objective_value` is exported as a proxy (raw objective, not a gap). Post-processing with `cocopp` will yield incorrect convergence plots for this problem. |
-| `LOSS-COCO-02` | informational | Always | Constraint evaluations (COCO col 1) not tracked by Corvus; exported as `0`. Affects constraint benchmarking suites only. |
-| `LOSS-COCO-03` | informational | Always | COCO `instance` encodes a specific random affine transformation of the benchmark function. Corvus `Run.seed` is a free integer seed — not equivalent. Reproducibility of the COCO random transformation is not guaranteed from the exported `.dat` alone. |
-| `LOSS-COCO-04` | warning | `ProblemInstance.source_reference` does not contain `coco:funcId=<N>` | Cannot populate COCO `funcId` in `.info` header. `cocopp` dimension-function grouping will not work correctly. |
-| `LOSS-COCO-05` | **critical** | Any `ProblemInstance.variables[*].type == "categorical"` | COCO has no categorical variable type. Categorical dimensions cannot be represented. Export is blocked unless the calling code provides an explicit override mapping. |
-| `LOSS-COCO-06` | warning | `ProblemInstance.evaluation.budget_type != "evaluation_count"` | COCO `maxevals` is expressed in function evaluations. Wall-time or combined budgets are approximated using `Run.budget_used` converted to the nearest integer evaluation count. |
-| `LOSS-COCO-07` | informational | Always | `AlgorithmInstance.hyperparameters` are not represented in any structured COCO field; written to the `.info` comment block only and not parsed by `cocopp`. |
-| `LOSS-COCO-08` | informational | Any `Run.status == "failed"` | Failed runs are excluded from COCO export. The `.info` instance list will contain fewer entries than `Study.experimental_design.repetitions`. |
-| `LOSS-COCO-09` | *withdrawn* | Never | Withdrawn by ADR-023. Corvus now stores both `objective_value` (raw) and `best_so_far`, so COCO col 2 maps from `best_so_far` and col 3 from `objective_value`. There is no loss on these columns. |
-| `LOSS-COCO-10` | informational | `PerformanceRecord.current_solution` absent OR `dimensions ≥ 7` | Decision variable columns (col 4+) omitted. `cocopp` scatter plots of decision space are unavailable. |
+| Manifest Key | Severity | Blocks export | Condition | Description |
+|---|---|---|---|---|
+| `LOSS-COCO-01` | **critical** | No | Any `ProblemInstance.objective.known_optimum` is `null` | COCO column 2 requires `f(x)−f_opt`; gap cannot be computed without the known optimum. `objective_value` is exported as a proxy (raw objective, not a gap). Post-processing with `cocopp` will yield incorrect convergence plots for this problem. |
+| `LOSS-COCO-02` | informational | No | Always | Constraint evaluations (COCO col 1) not tracked by Corvus; exported as `0`. Affects constraint benchmarking suites only. |
+| `LOSS-COCO-03` | informational | No | Always | COCO `instance` encodes a specific random affine transformation of the benchmark function. Corvus `Run.seed` is a free integer seed — not equivalent. Reproducibility of the COCO random transformation is not guaranteed from the exported `.dat` alone. |
+| `LOSS-COCO-04` | warning | No | `ProblemInstance.source_reference` does not contain `coco:funcId=<N>` | Cannot populate COCO `funcId` in `.info` header. `cocopp` dimension-function grouping will not work correctly. |
+| `LOSS-COCO-05` | **critical** | **Yes** | Any `ProblemInstance.variables[*].type == "categorical"` | COCO has no categorical variable type. Categorical dimensions cannot be represented. Export is blocked unless the caller supplies `overrides["LOSS-COCO-05"]` — a `{choice: integer_code}` encoding for every categorical variable (`08-ecosystem-bridge-interface.md`). |
+| `LOSS-COCO-06` | warning | No | `ProblemInstance.evaluation.budget_type != "evaluation_count"` | COCO `maxevals` is expressed in function evaluations. Wall-time or combined budgets are approximated using `Run.budget_used` converted to the nearest integer evaluation count. |
+| `LOSS-COCO-07` | informational | No | Always | `AlgorithmInstance.hyperparameters` are not represented in any structured COCO field; written to the `.info` comment block only and not parsed by `cocopp`. |
+| `LOSS-COCO-08` | informational | No | Any `Run.status == "failed"` | Failed runs are excluded from COCO export. The `.info` instance list will contain fewer entries than `Study.experimental_design.repetitions`. |
+| `LOSS-COCO-09` | *withdrawn* | — | Never | Withdrawn by ADR-023. Corvus now stores both `objective_value` (raw) and `best_so_far`, so COCO col 2 maps from `best_so_far` and col 3 from `objective_value`. There is no loss on these columns. |
+| `LOSS-COCO-10` | informational | No | `PerformanceRecord.current_solution` absent OR `dimensions ≥ 7` | Decision variable columns (col 4+) omitted. `cocopp` scatter plots of decision space are unavailable. |
 
 ### §4.1.3 Trigger-model compatibility
 
@@ -177,6 +180,9 @@ IOHprofiler requires integer `func_id` and `DIM` for filenames. Corvus uses stri
 If omitted, `func_id` is auto-assigned and `dimensions=0`, triggering **LOSS-IOH-06**.
 
 ### §4.2.2 Information-loss manifest
+
+None of the items below has `blocks_export = true` — every IOHprofiler export proceeds without
+requiring `overrides` (contrast COCO's `LOSS-COCO-05`, `08-ecosystem-bridge-interface.md`).
 
 | Manifest Key | Severity | Condition | Description |
 |---|---|---|---|
@@ -277,7 +283,9 @@ format (one JSON object per `tell()` call):
 
 ### §4.3.4 Information-loss manifest
 
-Each `export(experiment, "nevergrad")` call returns an `information_loss_manifest` list.
+Each `export(experiment, "nevergrad")` call returns an `information_loss_manifest` list. None of
+the items below has `blocks_export = true` (contrast COCO's `LOSS-COCO-05`,
+`08-ecosystem-bridge-interface.md`).
 
 | Manifest Key | Severity | Condition | Description |
 |---|---|---|---|

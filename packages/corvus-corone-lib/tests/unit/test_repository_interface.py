@@ -83,7 +83,6 @@ VALID_STUDY = {
     "algorithm_ids": ["alg-uuid-001"],
     "repetitions": 5,
     "budget": 50,
-    "seed_strategy": "sequential",
     "sampling_strategy": "log_scale_plus_improvement",
     "pre_registered_hypotheses": [{"h0": "No difference", "alpha": 0.05}],
 }

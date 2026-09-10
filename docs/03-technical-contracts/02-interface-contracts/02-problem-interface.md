@@ -46,7 +46,10 @@ For stochastic problems, applies noise from the Problem's internal RNG (seeded v
 - `BudgetExhaustedError` — if `get_remaining_budget() == 0` before the call
 - `InvalidSolutionError` — if `solution` violates search space constraints (wrong dimension
   or values outside bounds)
-- `RuntimeError` — if `reset()` has not been called before the first `evaluate()`
+- `PreconditionViolationError` — if `reset()` has not been called before the first `evaluate()`
+  (corrected 2026-09-10: this was previously a bare `RuntimeError`, which the cross-cutting
+  Error Taxonomy contract forbids — "all exceptions raised by interface implementations MUST
+  belong to this hierarchy")
 
 **Isolation:**
 Each Run gets its own `reset()` call. State from prior Runs MUST NOT affect evaluations

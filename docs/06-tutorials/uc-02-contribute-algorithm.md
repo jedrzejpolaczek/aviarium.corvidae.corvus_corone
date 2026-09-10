@@ -43,7 +43,8 @@ Runner calls  algorithm.observe(solution, result)        # tell the outcome
 ... repeat until budget exhausted ...
 ```
 
-Your class must implement exactly these five methods:
+Your class must implement exactly these six methods (`get_parameter_schema` added 2026-09-10,
+REF-TASK-0058):
 
 | Method | Purpose |
 |---|---|
@@ -51,6 +52,7 @@ Your class must implement exactly these five methods:
 | `suggest(context, batch_size=1) → list[Solution]` | Return `batch_size` candidate solutions |
 | `observe(solution, result) → None` | Update internal model with evaluation outcome |
 | `get_supported_variable_types() → list[str]` | Declare which variable types you handle |
+| `get_parameter_schema() → list[ParameterDescriptor]` | Declare the valid `hyperparameters` keys and their types/ranges; return `[]` if you cannot enumerate them ahead of time |
 | `get_metadata() → AlgorithmInstance` | Return the full provenance record |
 
 Key contracts you must satisfy before reading further:

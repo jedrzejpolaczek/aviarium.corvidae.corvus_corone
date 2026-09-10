@@ -310,7 +310,6 @@ _STUDY_LOCK_REQUIRED_FIELDS = (
     "algorithm_ids",
     "repetitions",
     "budget",
-    "seed_strategy",
     "sampling_strategy",
     "pre_registered_hypotheses",
 )

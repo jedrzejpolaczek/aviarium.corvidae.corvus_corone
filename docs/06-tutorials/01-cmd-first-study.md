@@ -114,7 +114,6 @@ study = cc.create_study(
     algorithm_ids=["<tpe-id>", "<random-search-id>"],
     repetitions=10,
     budget=200,
-    seed_strategy="sequential",
     sampling_strategy="log_scale_plus_improvement",
     pre_registered_hypotheses=[
         {

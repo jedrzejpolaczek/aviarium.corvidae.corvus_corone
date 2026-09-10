@@ -51,3 +51,4 @@ CONTRACT FORMAT for each method (applies to all section files):
 | §4 Analyzer Interface | [05-analyzer-interface.md](05-analyzer-interface.md) | ✅ Formal contract |
 | §5 Repository Interface | [06-repository-interface.md](06-repository-interface.md) | ✅ Formal contract |
 | §6 Cross-Cutting Contracts | [07-cross-cutting-contracts.md](07-cross-cutting-contracts.md) | ✅ Formal contract |
+| §7 Ecosystem Bridge Interface | [08-ecosystem-bridge-interface.md](08-ecosystem-bridge-interface.md) | ✅ Formal contract (added 2026-09-10, REF-TASK-0053) |

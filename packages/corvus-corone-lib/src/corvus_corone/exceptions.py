@@ -133,12 +133,16 @@ class ImmutableFieldError(ValidationError):
 
 
 class InterfaceViolationError(ValidationError):
-    """A registered Algorithm or Problem does not satisfy its interface.
+    """A registered Algorithm does not satisfy the Algorithm Interface.
+
+    Scoped to Algorithm only by ADR-033: a Problem Instance is a data record,
+    not code satisfying an interface, so register_problem() never raises this
+    -- it raises ValidationError for every rejection.
 
     References
     ----------
-    → interface-contracts.md §1 Problem Interface, §2 Algorithm Interface
-    → ADR-015
+    → interface-contracts.md §2 Algorithm Interface
+    → ADR-015, ADR-033
     """
 
     def __init__(
@@ -163,6 +167,26 @@ class UnknownMetricError(ValidationError):
         context: dict[str, Any] | None = None,
     ) -> None:
         super().__init__(message, "UNKNOWN_METRIC", context)
+
+
+class PreconditionViolationError(ValidationError):
+    """A method was called before a required precondition was satisfied.
+
+    For example, `evaluate()` before `reset()`, or `suggest()`/`observe()`
+    before `initialize()`.
+
+    References
+    ----------
+    → interface-contracts.md §1 Problem Interface, §2 Algorithm Interface
+    → ADR-015 extension, REF-TASK-0061
+    """
+
+    def __init__(
+        self,
+        message: str,
+        context: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(message, "PRECONDITION_VIOLATION", context)
 
 
 # ---------------------------------------------------------------------------

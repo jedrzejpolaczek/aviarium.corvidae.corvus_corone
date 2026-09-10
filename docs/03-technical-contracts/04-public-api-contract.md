@@ -273,6 +273,13 @@ class ProblemInstanceSummary:
 - `noise_level` is a structured string, not an enum, to allow future noise models without
   a library update. Callers must not parse it programmatically in V1; it is for display
   and filtering only.
+- **Derivation, decided 2026-09-10 (REF-TASK-0066):** when the storage entity's
+  `objective.noise_level == "deterministic"`, the view's `noise_level` is `"none"`. When
+  `"stochastic"`, the Response Mapper parses `objective.noise_characterization`
+  (`"<type> σ=<param>"`, e.g. `"gaussian σ=0.1"`) and re-renders it as `"<type>_<param>"` (e.g.
+  `"gaussian_0.1"`) — replacing the space and `σ=` with an underscore. This is why the storage
+  schema needed a structured `noise_characterization` field at all: there was nothing to parse
+  before it existed.
 
 **Distinction from storage entity:** The storage entity `ProblemInstance` (defined in
 `docs/03-technical-contracts/01-data-format/02-problem-instance.md`) additionally contains
@@ -332,7 +339,7 @@ class Study:
     algorithm_ids: list[str]
     repetitions: int
     budget: int
-    seed_strategy: str
+    root_seed: int | None
     sampling_strategy: str
     improvement_epsilon: float | None
     pre_registered_hypotheses: list[dict]
@@ -348,7 +355,7 @@ class Study:
 | `algorithm_ids` | `list[str]` | Ordered list of algorithm instance IDs included in this study. |
 | `repetitions` | `int` | Number of independent Runs per (problem, algorithm) pair. Always ≥ 1. |
 | `budget` | `int` | Maximum number of objective function evaluations per Run. Always ≥ 1. |
-| `seed_strategy` | `str` | How seeds are generated and assigned across Runs (e.g., `"sequential"`, `"random"`, `"latin-hypercube"`). |
+| `root_seed` | `int \| None` | Root of the Study's `SeedSequence`; every Run seed is spawned from this one integer in run-plan order (ADR-017). `None` on a draft Study — chosen automatically at `cc.lock_study()` (ADR-017), never by the researcher (FR-09); archiving it alone is sufficient to reproduce every Run seed. Retracted `seed_strategy` (`"sequential"`/`"random"`/`"latin-hypercube"`) 2026-09-10, REF-TASK-0064 — none of its three values had operational content left after ADR-017 fixed the mechanism unconditionally. |
 | `sampling_strategy` | `str` | Identifier of the PerformanceRecord sampling strategy (e.g., `"log_scale_plus_improvement"`). |
 | `improvement_epsilon` | `float \| None` | Minimum improvement required to trigger an improvement PerformanceRecord. `None` means strict inequality (any improvement is recorded). |
 | `pre_registered_hypotheses` | `list[dict]` | Hypotheses declared before data collection. Each dict has `"hypothesis"` (str), `"test_type"` (str) and `"metric_id"` (str) keys. Never empty (ADR-021). |
@@ -371,7 +378,11 @@ class Study:
 `research_question_tags`, `experimental_design.stopping_criteria`,
 `experimental_design.budget_allocation`, `log_scale_schedule`, `max_records_per_run`,
 `created_by`, and `created_at`. These fields are omitted from the view object or folded
-into simpler fields (`budget` from `experimental_design`).
+into simpler fields (`budget` from `experimental_design`). The storage entity's
+`problem_instance_ids`/`algorithm_instance_ids` are also renamed to `problem_ids`/`algorithm_ids`
+on this view object — noted explicitly 2026-09-10, REF-TASK-0066, for the same reason DQ-3 states
+one for `ResultAggregate`'s rename: the `_instance_` infix adds no disambiguation at the public
+API level, where callers interact with IDs, not with storage entities directly.
 
 ---
 
@@ -439,7 +450,7 @@ class Run:
 | `algorithm_id` | `str` | ID of the algorithm instance that was run. Matches an element of `Study.algorithm_ids`. |
 | `seed` | `int` | The random seed used for this Run. Uniqueness within an Experiment is enforced; a `SeedCollisionError` is raised at execution time if a duplicate would occur. |
 | `budget_used` | `int` | Actual number of objective function evaluations consumed. Always ≤ `Study.budget`. |
-| `status` | `str` | `"completed"` if the Run finished within budget, `"failed"` if an unrecoverable error occurred. |
+| `status` | `str` | `"completed"` if the Run finished within budget, `"budget_exhausted"` if it consumed its full budget without an earlier stopping condition (added 2026-09-10, REF-TASK-0066 — the view previously listed only two of the storage entity's three `Run.status` values; `budget_exhausted` was silently unmapped), or `"failed"` if an unrecoverable error occurred. `"completed"` and `"budget_exhausted"` are both successful terminations for `n_runs`/`MetricStatistics` purposes (`ResultAggregate`, above) — only `"failed"` is excluded. |
 | `failure_reason` | `str \| None` | Human-readable description of why the Run failed. `None` for completed Runs. |
 
 **Notes:**
@@ -455,7 +466,10 @@ class Run:
 `docs/03-technical-contracts/01-data-format/06-run.md`) additionally contains
 `started_at`, `completed_at`, `platform_snapshot`, `cap_reached_at_evaluation`, and a
 reference to the PerformanceRecord collection. PerformanceRecords are not exposed via the
-public API in V1; raw data is accessed via `cc.export_raw_data()`.
+public API in V1; raw data is accessed via `cc.export_raw_data()`. The storage entity's
+`problem_instance_id`/`algorithm_instance_id` are also renamed to `problem_id`/`algorithm_id` on
+this view object — noted explicitly 2026-09-10, REF-TASK-0066, for the same reason as `Study`'s
+rename, above.
 
 ---
 
@@ -468,20 +482,20 @@ A set of summary statistics for a single metric across all Runs within one
 ```python
 @dataclass(frozen=True)
 class MetricStatistics:
-    mean: float
-    median: float
-    stdev: float
-    q25: float
-    q75: float
+    mean: float | None
+    median: float | None
+    stdev: float | None
+    q25: float | None
+    q75: float | None
 ```
 
 | Field | Type | Description |
 |---|---|---|
-| `mean` | `float` | Arithmetic mean of the metric value across all non-failed Runs in the cell. |
-| `median` | `float` | Median (50th percentile) of the metric value across all non-failed Runs in the cell. |
-| `stdev` | `float` | Sample standard deviation (N−1 denominator). `0.0` if only one Run contributed. |
-| `q25` | `float` | 25th percentile (first quartile) of the metric value distribution. |
-| `q75` | `float` | 75th percentile (third quartile) of the metric value distribution. |
+| `mean` | `float \| None` | Arithmetic mean of the metric value across all non-failed Runs in the cell. `None` if this metric's `statistics` (→ `08-result-aggregate.md`) does not include a `mean` key. |
+| `median` | `float \| None` | Median (50th percentile) of the metric value across all non-failed Runs in the cell. `None` if not in this metric's `statistics`. |
+| `stdev` | `float \| None` | Sample standard deviation (N−1 denominator). `0.0` if only one Run contributed. `None` if not in this metric's `statistics`. |
+| `q25` | `float \| None` | 25th percentile (first quartile) of the metric value distribution. `None` if not in this metric's `statistics`. |
+| `q75` | `float \| None` | 75th percentile (third quartile) of the metric value distribution. `None` if not in this metric's `statistics`. |
 
 **Notes:**
 
@@ -492,6 +506,17 @@ class MetricStatistics:
   to keep the object minimal.
 - `stdev` uses the sample standard deviation (Bessel's correction, N−1 denominator) for
   consistency with statistical practice. For a single Run, `stdev=0.0`.
+- **`None` fields, decided 2026-09-10 (REF-TASK-0066).** The storage entity's
+  `AggregateValue.statistics` (→ `01-data-format/08-result-aggregate.md` §2.7) is an open map
+  whose allowed keys are metric-defined — not every metric computes all five of
+  `mean`/`median`/`stdev`/`q25`/`q75` (e.g. `RELIABILITY-SUCCESS_RATE`'s statistics are
+  `success_rate` and a count, not a distribution). The Response Mapper populates only the fields
+  the metric's `statistics` map actually contains and leaves the rest `None`, rather than
+  widening `MetricStatistics` into an open map itself (which would have given up the
+  refactor-safety DQ-3 chose named attributes for). **Every field of `MetricStatistics` may be
+  `None`. A caller must check before using any field**, exactly as `ResultAggregate.metrics` is
+  already documented to require `.get(metric_id)` plus a `None` check for the whole object one
+  level up.
 
 **Typical usage:**
 
@@ -499,7 +524,7 @@ class MetricStatistics:
 aggregates = cc.get_result_aggregates(experiment_id)
 for agg in aggregates:
     quality = agg.metrics.get("QUALITY-BEST_VALUE_AT_BUDGET")
-    if quality is not None:
+    if quality is not None and quality.median is not None and quality.q75 is not None and quality.q25 is not None:
         print(f"{agg.problem_id} / {agg.algorithm_id}: "
               f"median={quality.median:.4f}, IQR={quality.q75 - quality.q25:.4f}")
 ```
@@ -528,7 +553,7 @@ class ResultAggregate:
 | `experiment_id` | `str` | ID of the Experiment this aggregate belongs to. |
 | `problem_id` | `str` | ID of the problem instance this aggregate covers. |
 | `algorithm_id` | `str` | ID of the algorithm instance this aggregate covers. |
-| `n_runs` | `int` | Number of non-failed Runs that contributed to these statistics. May be less than `Study.repetitions` if some Runs failed. |
+| `n_runs` | `int` | Number of non-failed Runs (`status` `completed` or `budget_exhausted`) for this cell — the aggregate-level denominator, not a per-metric count (see `MetricStatistics`' `None` fields, above, for when a specific metric had fewer contributing Runs than this). May be less than `Study.repetitions` if some Runs failed. |
 | `metrics` | `dict[str, MetricStatistics]` | Map from metric ID (as defined in `docs/03-technical-contracts/03-metric-taxonomy/01-index.md`) to a `MetricStatistics` object. Keys follow the format `CATEGORY-METRIC_NAME` (e.g., `"QUALITY-BEST_VALUE_AT_BUDGET"`, `"TIME-EVALUATIONS_TO_TARGET"`). |
 
 **Notes:**
@@ -587,8 +612,95 @@ class Report:
 
 **Distinction from storage entity:** The storage entity `Report` (defined in
 `docs/03-technical-contracts/01-data-format/09-report.md`) additionally contains
-`content_format`, `generated_at`, `generator_version`, and `schema_version`. These fields
-are omitted from the view object.
+`content_format`, `generated_at`, `generator_version`, `schema_version`, and (added
+2026-09-10, REF-TASK-0056) `scope`. These fields are omitted from the view object; the
+scope is instead visible pre-rendered inside the report artifact itself (the mandatory
+Scope Statement section, `03-report-format-spec.md`).
+
+---
+
+### VerificationReport
+
+The result of `cc.verify_experiment()`, added 2026-09-10 (REF-TASK-0054).
+
+```python
+@dataclass(frozen=True)
+class VerificationIssue:
+    run_id: str
+    performance_record_id: str | None
+    description: str
+
+@dataclass(frozen=True)
+class VerificationReport:
+    experiment_id: str
+    runs_verified: int
+    issues: list[VerificationIssue]
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `experiment_id` | `str` | ID of the verified Experiment. |
+| `runs_verified` | `int` | Number of Runs checked. |
+| `issues` | `list[VerificationIssue]` | Every integrity issue found. Empty if none. |
+| `VerificationIssue.run_id` | `str` | ID of the Run the issue was found in. |
+| `VerificationIssue.performance_record_id` | `str \| None` | ID of the specific PerformanceRecord at fault, when the issue is record-level (e.g. a missing field). `None` for a Run-level issue (e.g. a ResultAggregate inconsistent with its Run data). |
+| `VerificationIssue.description` | `str` | Human-readable description of the issue, matching the form `02-cli-spec.md`'s example output already shows (e.g. `"PerformanceRecord 'xyz-456' missing field 'objective_value'."`). |
+
+**Notes:**
+
+- `cc.verify_experiment()` never raises on finding issues — it is a diagnostic read, not an
+  enforcement gate. The CLI maps a non-empty `issues` list to exit code `5` (`02-cli-spec.md`
+  §Exit codes); a caller of the Python API decides for itself what a non-empty `issues` list
+  means for its workflow.
+
+---
+
+### ExportPreview / ExportResult
+
+Returned by `cc.preview_export()` and `cc.export()`, added 2026-09-10 (REF-TASK-0053). Both wrap
+`ManifestItem` (→ `02-interface-contracts/08-ecosystem-bridge-interface.md`).
+
+```python
+@dataclass(frozen=True)
+class ManifestItem:
+    key: str
+    severity: str
+    blocks_export: bool
+    description: str
+
+@dataclass(frozen=True)
+class ExportPreview:
+    experiment_id: str
+    format: str
+    manifest: list[ManifestItem]
+
+@dataclass(frozen=True)
+class ExportResult:
+    experiment_id: str
+    format: str
+    path: str
+    manifest: list[ManifestItem]
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `experiment_id` | `str` | ID of the Experiment exported. |
+| `format` | `str` | The target format: `"coco"`, `"iohprofiler"`, or `"nevergrad"`. |
+| `manifest` | `list[ManifestItem]` | The full information-loss manifest for this export (NFR-INTEROP-01: never empty). |
+| `path` | `str` (`ExportResult` only) | Absolute path to the produced export file(s). |
+| `ManifestItem.key` | `str` | e.g. `"LOSS-COCO-05"` — matches `01-data-format/11-interoperability-mappings.md` §4.x. |
+| `ManifestItem.severity` | `str` | `"critical"`, `"warning"`, or `"informational"`. |
+| `ManifestItem.blocks_export` | `bool` | Whether this item alone prevents `cc.export()` from succeeding without a matching `overrides` entry. Not derivable from `severity` — see `11-interoperability-mappings.md` §4.1.2. |
+| `ManifestItem.description` | `str` | Human-readable, matches the corresponding §4.x table row. |
+
+**Notes:**
+
+- `ExportResult.manifest` marks every item `overrides` resolved as `blocks_export=False`, even
+  where `cc.preview_export()` would have reported `True` for the same export — it reflects the
+  outcome after the caller's overrides were applied, not the pre-override computation.
+- This differs from `cc.export_raw_data()` (JSON/CSV), whose return is a single `str` path — raw
+  export never loses information because it does not translate into a foreign schema, so it has
+  no manifest to report.
 
 ---
 
@@ -718,6 +830,76 @@ except cc.EntityNotFoundError as e:
 
 ---
 
+### cc.register_problem()
+
+> **Added 2026-09-10, REF-TASK-0052.** Closes the gap FR-39 named: UC-04 (contribute a Problem
+> Instance) had no function of this facade that realized its registration step.
+
+Registers a new Problem Instance in the Problem Repository, after full field and cross-field
+validation (`docs/03-technical-contracts/01-data-format/02-problem-instance.md`).
+
+**Signature:**
+
+```python
+def register_problem(problem: dict) -> str:
+```
+
+**Parameters:**
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `problem` | `dict` | Yes | Fields of a Problem Instance record, excluding system-assigned fields (`id`, `schema_version`, `deprecated`, `deprecation_reason`, `superseded_by`, `created_at`, `last_updated`). Required keys: `name`, `version`, `provenance`, `dimensions`, `variables`, `objective` (`{type, noise_level, noise_characterization, known_optimum}` — `noise_characterization` required only if `noise_level == "stochastic"`, added 2026-09-10, REF-TASK-0066), `evaluation` (`{budget_type, default_budget}`), `real_or_synthetic`, `created_by`. Optional keys: `dependencies`, `landscape_characteristics`, `domain`, `source_reference`. See `02-problem-instance.md` §2.1 for the full field table and validation rules. |
+
+**Returns:** `str` — the UUID assigned to the newly registered Problem Instance.
+
+**Raises:**
+
+| Exception | When |
+|---|---|
+| `cc.ValidationError` | A required field is missing or fails a §2.1 validation rule: `dimensions != len(variables)`; a `ContinuousVariable`/`IntegerVariable`'s `lower >= upper`; a `CategoricalVariable` with fewer than 2 `choices`; `objective.known_optimum` missing while `real_or_synthetic == "synthetic"`; `objective.noise_characterization` missing while `objective.noise_level == "stochastic"`; `source_reference` missing while `provenance` is `adapted_from_*` or `real_ml_task` (UC-04 F1). |
+
+**Message format, decided 2026-09-10 (REF-TASK-0067).** UC-04's F1 already specified list
+behaviour — "rejection message lists the missing fields" — distinct from `create_study()`'s
+single-first-violation convention (§`cc.create_study()`, above), which fits fewer, more
+interdependent parameters. Registration checks many independent fields, so listing all of them
+in one rejection saves the researcher from a fix-resubmit-fail cycle per field:
+
+```
+Validation error in register_problem(): 2 issue(s):
+  - dimensions: declared 10, but 9 variables given
+  - variables[3].lower: must be < upper (got lower=5.0, upper=5.0)
+```
+
+**Example:**
+
+```python
+import corvus_corone as cc
+
+try:
+    problem_id = cc.register_problem({
+        "name": "Sphere, 10D, Gaussian noise",
+        "version": "1.0.0",
+        "provenance": "synthetic",
+        "dimensions": 10,
+        "variables": [
+            {"name": f"x{i}", "type": "continuous", "lower": -5.0, "upper": 5.0}
+            for i in range(10)
+        ],
+        "objective": {"type": "minimize", "noise_level": "stochastic", "noise_characterization": "gaussian σ=0.1", "known_optimum": 0.0},
+        "evaluation": {"budget_type": "evaluation_count", "default_budget": 10_000},
+        "real_or_synthetic": "synthetic",
+        "created_by": "researcher@example.org",
+    })
+    print(f"Registered: {problem_id}")
+except cc.ValidationError as e:
+    print(f"Invalid problem instance: {e}")
+```
+
+**No CLI equivalent in V1.** Registration happens in Python, consistent with `cc.create_study()`
+and `cc.lock_study()` (ADR-016).
+
+---
+
 ### cc.get_algorithm()
 
 Retrieves a single algorithm instance by ID.
@@ -758,10 +940,85 @@ except cc.EntityNotFoundError as e:
 
 ---
 
+### cc.register_algorithm()
+
+> **Added 2026-09-10, REF-TASK-0052.** Closes the gap FR-39 named: UC-02 (contribute an Algorithm
+> Instance) had no function of this facade that realized its registration step.
+
+Registers a new Algorithm Instance in the Algorithm Registry, after full field validation and,
+when `implementation` is given, an interface-conformance check
+(`docs/03-technical-contracts/01-data-format/03-algorithm-instance.md`).
+
+**Signature:**
+
+```python
+def register_algorithm(algorithm: dict, implementation: type | None = None) -> str:
+```
+
+**Parameters:**
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `algorithm` | `dict` | Yes | — | Fields of an Algorithm Instance record, excluding system-assigned fields (`id`, `schema_version`, `deprecated`, `deprecation_reason`, `superseded_by`, `created_at`). Required keys: `name`, `version`, `algorithm_family`, `hyperparameters`, `configuration_justification`, `code_reference`, `language`, `framework`, `framework_version`, `known_assumptions`, `contributed_by`. Optional keys: `contribution_type` (`"personal"` default, or `"community"` — added 2026-09-10, REF-TASK-0058), `sensitivity_report` (`SensitivityReport` shape, §2.2.1; required if `contribution_type == "community"`). See `03-algorithm-instance.md` §2.2 for the full field table and validation rules. |
+| `implementation` | `type \| None` | No | `None` | The Algorithm class itself — added 2026-09-10, REF-TASK-0058, closing the question of how registration obtains something to check against `03-algorithm-interface.md`. UC-02's own flow already has the Author holding this class in their Python session before calling `register_algorithm()`, so passing it directly needs no network fetch or sandboxed import of `code_reference` (which ADR-032 deliberately keeps best-effort and metadata-only). When given, the Instance Validator checks that `implementation` defines all six Algorithm Interface methods (`suggest`, `observe`, `initialize`, `get_supported_variable_types`, `get_parameter_schema`, `get_metadata`) as callables. When omitted, **no interface check is performed** — this is a real, stated loss of a check (same shape as `get_parameter_schema()` returning `[]`), not a silent pass. |
+
+**Returns:** `str` — the UUID assigned to the newly registered Algorithm Instance.
+
+**Raises:**
+
+| Exception | When |
+|---|---|
+| `cc.ValidationError` | A required field is missing; `configuration_justification` is empty (UC-02 F3); `sensitivity_report` is missing while `contribution_type == "community"`, or present but fails its §2.2.1 sub-schema validation; a `hyperparameters` key or value does not conform to `Algorithm.get_parameter_schema()` (UC-02 F4; ADR-015 extension, REF-TASK-0058). |
+| `cc.CodeReferenceError` | `code_reference` is not version-pinned by form — a branch name or `HEAD` (UC-02 F2) — or a live resolution attempt was possible and found nothing there. A resolution attempt that could not run at all (no network route) does **not** raise this — registration proceeds with an informational note in `context` (ADR-032). |
+| `cc.InterfaceViolationError` | `implementation` was given and is missing one or more of the six required methods (ADR-015; UC-02 F1). Never raised when `implementation` is `None` — there is nothing to check. |
+
+**Message format:** as `cc.register_problem()` — a `ValidationError` lists every `hyperparameters`/
+field issue found in one rejection, not only the first (REF-TASK-0067). `CodeReferenceError` and
+`InterfaceViolationError` each report their own single condition, since only one of either can
+apply per registration attempt.
+
+**Example:**
+
+```python
+import corvus_corone as cc
+
+try:
+    algorithm_id = cc.register_algorithm(
+        {
+            "name": "CMA-ES, default hyperparameters",
+            "version": "1.0.0",
+            "algorithm_family": "CMA-ES",
+            "hyperparameters": {"sigma0": 0.5, "popsize": 14},
+            "configuration_justification": "Library defaults, widely used as a baseline in the literature.",
+            "code_reference": "git+https://github.com/CMA-ES/pycma@r3.3.0",
+            "language": "python",
+            "framework": "cma",
+            "framework_version": "3.3.0",
+            "known_assumptions": ["continuous search space"],
+            "contributed_by": "researcher@example.org",
+            "contribution_type": "personal",
+        },
+        implementation=MyCMAESAdapter,
+    )
+    print(f"Registered: {algorithm_id}")
+except cc.ValidationError as e:
+    print(f"Invalid algorithm instance: {e}")
+except cc.CodeReferenceError as e:
+    print(f"code_reference malformed or confirmed absent: {e}")
+except cc.InterfaceViolationError as e:
+    print(f"Does not satisfy the Algorithm Interface: {e}")
+```
+
+**No CLI equivalent in V1.** Registration happens in Python, consistent with `cc.create_study()`
+and `cc.lock_study()` (ADR-016).
+
+---
+
 ### cc.create_study()
 
-Creates and locks a new benchmarking study. The study is immediately locked upon creation;
-no further modifications are possible in V1.
+Creates a new benchmarking study in status `"draft"`. Fields may still be modified via
+`cc.update_study()` until `cc.lock_study()` transitions it to `"locked"`, which is the point at
+which pre-registration takes effect (ADR-013).
 
 **Signature:**
 
@@ -774,7 +1031,6 @@ def create_study(
     algorithm_ids: list[str],
     repetitions: int,
     budget: int,
-    seed_strategy: str = "sequential",
     sampling_strategy: str = "log_scale_plus_improvement",
     log_scale_schedule: dict | None = None,
     improvement_epsilon: float | None = None,
@@ -795,21 +1051,28 @@ All parameters are keyword-only (enforced by the leading `*`).
 | `algorithm_ids` | `list[str]` | Yes | — | One or more algorithm instance IDs. Each ID must exist in the registry. Must contain at least 1 element. |
 | `repetitions` | `int` | Yes | — | Number of independent Runs per (problem, algorithm) pair. Must be ≥ 1. |
 | `budget` | `int` | Yes | — | Maximum objective function evaluations per Run. Must be ≥ 1. |
-| `seed_strategy` | `str` | No | `"sequential"` | How seeds are generated across Runs. Valid values: `"sequential"` (seeds are 0, 1, 2, … in creation order), `"random"` (seeds drawn from a PRNG), `"latin-hypercube"` (seeds assigned via Latin hypercube sampling). |
 | `sampling_strategy` | `str` | No | `"log_scale_plus_improvement"` | Identifier of the PerformanceRecord sampling strategy. Valid values: `"log_scale_plus_improvement"` (default), `"log_scale_only"`, `"every_evaluation"`. See `docs/02-design/02-architecture/01-adr/adr-002-performance-recording-strategy.md`. |
 | `log_scale_schedule` | `dict \| None` | No | `None` | Parameters for the log-scale trigger. Fields: `base_points: list[int]` (default `[1, 2, 5]`), `multiplier_base: int` (default `10`). If `None`, the defaults are used. Ignored when `sampling_strategy="every_evaluation"`. |
 | `improvement_epsilon` | `float \| None` | No | `None` | Minimum improvement required to trigger an improvement PerformanceRecord. `None` means any strictly better value triggers a record. Non-null values must be scientifically justified and are noted in the Report limitations section automatically. Must be ≥ 0.0 if non-null. |
 | `pre_registered_hypotheses` | `list[dict]` | **Yes** | — | Hypotheses declared before data collection. Each dict must have `"hypothesis"` (str), `"test_type"` (str) and `"metric_id"` (str) keys. Must contain at least one entry; `cc.lock_study()` refuses an empty list (ADR-021). For an exploratory Study, declare one hypothesis with `"test_type": "none"`. |
 | `max_records_per_run` | `int \| None` | No | `None` | Optional hard cap on PerformanceRecords per Run. `None` means no cap. If set, must be ≥ 1. A cap triggers a limitations note in all generated Reports. |
 
-**Returns:** `Study` — the newly created and locked study. `study.status` is always
-`"locked"`.
+**Returns:** `Study` — the newly created study. `study.status` is always `"draft"` and
+`study.root_seed` is always `None`; call `cc.lock_study()` to pre-register it, which is also the
+point at which `root_seed` is chosen (ADR-013, ADR-017).
+
+> **`seed_strategy` retracted 2026-09-10 (REF-TASK-0064).** This function previously accepted a
+> `seed_strategy: str = "sequential"` parameter with three valid values (`"sequential"`,
+> `"random"`, `"latin-hypercube"`), predating ADR-017. Once ADR-017 fixed seed derivation to one
+> unconditional mechanism, none of the three retained operational content — see the note on
+> `root_seed` in `01-data-format/04-study.md`. There is no replacement parameter: `root_seed` is
+> never researcher-supplied (FR-09), so there is nothing for the caller to pass here.
 
 **Raises:**
 
 | Exception | When |
 |---|---|
-| `cc.ValidationError` | Any required parameter is missing or invalid. Specific cases: `name` or `research_question` is empty; `problem_ids` or `algorithm_ids` is empty; any ID in `problem_ids` or `algorithm_ids` does not exist in the registry; `repetitions < 1`; `budget < 1`; `seed_strategy` is not a recognised value; `sampling_strategy` is not a recognised value; `improvement_epsilon` is non-null and `< 0.0`; `max_records_per_run` is non-null and `< 1`; `log_scale_schedule` contains unrecognised keys or invalid values. |
+| `cc.ValidationError` | Any required parameter is missing or invalid. Specific cases: `name` or `research_question` is empty; `problem_ids` or `algorithm_ids` is empty; any ID in `problem_ids` or `algorithm_ids` does not exist in the registry; `repetitions < 1`; `budget < 1`; `sampling_strategy` is not a recognised value; `improvement_epsilon` is non-null and `< 0.0`; `max_records_per_run` is non-null and `< 1`; `log_scale_schedule` contains unrecognised keys or invalid values. |
 
 **Example:**
 
@@ -827,7 +1090,6 @@ try:
         algorithm_ids=["cma-es-default", "nelder-mead-default"],
         repetitions=30,
         budget=10_000,
-        seed_strategy="sequential",
         pre_registered_hypotheses=[
             {
                 "hypothesis": "CMA-ES achieves lower median QUALITY-BEST_VALUE_AT_BUDGET.",
@@ -847,8 +1109,10 @@ except cc.ValidationError as e:
 
 Transitions a Study from `"draft"` to `"locked"`. This is the moment pre-registration takes
 effect: after it returns, `problem_ids`, `algorithm_ids`, `repetitions`, `budget`,
-`pre_registered_hypotheses`, `sampling_strategy`, `log_scale_schedule`, `improvement_epsilon`
-and `root_seed` are immutable, and the Study becomes runnable (ADR-013, FR-08).
+`pre_registered_hypotheses`, `sampling_strategy`, `log_scale_schedule` and `improvement_epsilon`
+are immutable, and the Study becomes runnable (ADR-013, FR-08). This is also the point at which
+`root_seed` is chosen — never by the researcher (FR-09) — and, once chosen, it too is immutable
+(ADR-017).
 
 **Signature:**
 
@@ -969,7 +1233,9 @@ repository — and the error that caused it propagates to the caller (ADR-027).
 | Exception | When |
 |---|---|
 | `cc.EntityNotFoundError` | `study_id` does not correspond to any existing Study. |
+| `cc.StudyNotLockedError` | The Study identified by `study_id` is still in `"draft"` status. |
 | `cc.SeedCollisionError` | A duplicate seed would be assigned to two Runs within the same Experiment. This is a configuration error in the seed strategy; it should not occur with the default `"sequential"` strategy. |
+| `cc.StorageError` | The repository becomes unavailable while the Experiment is in progress, so it cannot proceed at all (ADR-027). Added 2026-09-10, REF-TASK-0062. |
 
 **Notes:**
 
@@ -1240,6 +1506,164 @@ except cc.ExportValidationError as e:
 
 ---
 
+### cc.preview_export()
+
+> **Added 2026-09-10, REF-TASK-0053.** The first half of UC-06's two-step export flow: computes
+> the information-loss manifest without writing anything, so the Researcher can review it before
+> confirming.
+
+Computes, without producing any file, the full information-loss manifest for exporting an
+Experiment to an ecosystem platform's format.
+
+**Signature:**
+
+```python
+def preview_export(experiment_id: str, format: str) -> ExportPreview:
+```
+
+**Parameters:**
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `experiment_id` | `str` | Yes | The ID of the Experiment to preview an export of. |
+| `format` | `str` | Yes | Target ecosystem format: `"coco"`, `"iohprofiler"`, or `"nevergrad"`. |
+
+**Returns:** `ExportPreview` — see §View Objects. `manifest` is never empty (NFR-INTEROP-01).
+
+**Raises:**
+
+| Exception | When |
+|---|---|
+| `cc.EntityNotFoundError` | No Experiment with `experiment_id` exists. |
+| `cc.UnsupportedFormatError` | `format` is not one of the three supported values (UC-06 F1). |
+| `cc.ExperimentNotCompleteError` | `experiment.status != "completed"`. |
+
+**Example:**
+
+```python
+import corvus_corone as cc
+
+preview = cc.preview_export(experiment.id, format="coco")
+for item in preview.manifest:
+    marker = "BLOCKS" if item.blocks_export else item.severity
+    print(f"[{marker}] {item.key}: {item.description}")
+```
+
+---
+
+### cc.export()
+
+> **Added 2026-09-10, REF-TASK-0053.** The second half of UC-06's flow — produces the file, after
+> the caller has reviewed `cc.preview_export()`'s manifest and constructed `overrides` for
+> whatever it accepts.
+
+Produces an export file in an ecosystem platform's format.
+
+**Signature:**
+
+```python
+def export(
+    experiment_id: str,
+    format: str,
+    *,
+    overrides: dict[str, Any] | None = None,
+) -> ExportResult:
+```
+
+**Parameters:**
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `experiment_id` | `str` | Yes | — | The ID of the Experiment to export. |
+| `format` | `str` | Yes | — | Target ecosystem format, as `cc.preview_export()`. |
+| `overrides` | `dict[str, Any] \| None` | No | `None` | Losses the caller accepts, keyed by `ManifestItem.key`. `True` for a plain acknowledgement; an item-specific payload where the item needs one — `overrides["LOSS-COCO-05"]` must be a `dict[str, dict[Any, int]]` mapping each categorical variable's name to a `{choice: integer_code}` encoding. |
+
+**Returns:** `ExportResult` — see §View Objects. `path` is guaranteed to exist at the time the
+function returns.
+
+**Raises:**
+
+| Exception | When |
+|---|---|
+| `cc.EntityNotFoundError`, `cc.UnsupportedFormatError`, `cc.ExperimentNotCompleteError` | As `cc.preview_export()`. |
+| `cc.ExportValidationError` | A `blocks_export=True` manifest item's `key` is missing from `overrides`, or `overrides["LOSS-COCO-05"]` does not cover every categorical variable present (UC-06 F2). Names every unresolved blocking key, not only the first. |
+| `cc.ValidationError` | A mandatory target-format field has no source in the Corvus Corone schema under any override (UC-06 F2). |
+
+**Example:**
+
+```python
+import corvus_corone as cc
+
+preview = cc.preview_export(experiment.id, format="coco")
+overrides = {}
+for item in preview.manifest:
+    if item.blocks_export and item.key == "LOSS-COCO-05":
+        overrides["LOSS-COCO-05"] = {"kernel": {"rbf": 0, "matern": 1, "linear": 2}}
+
+try:
+    result = cc.export(experiment.id, format="coco", overrides=overrides)
+    print(f"Exported to: {result.path}")
+except cc.ExportValidationError as e:
+    print(f"Unresolved losses block this export: {e}")
+```
+
+**No CLI equivalent in V1.** Like Study authoring and registration, ecosystem export happens in
+Python; `corvus export` (`02-cli-spec.md`) is a separate command scoped to `cc.export_raw_data()`
+(JSON/CSV) only.
+
+---
+
+### cc.verify_experiment()
+
+> **Added 2026-09-10, REF-TASK-0054.** Gives `corvus verify` (`02-cli-spec.md`) the facade
+> function FR-40 requires every CLI command to delegate to; the command previously named none.
+
+Checks the data integrity of a completed Experiment: that every PerformanceRecord has its
+required fields, and that every ResultAggregate is consistent with the Run data it was computed
+from.
+
+**Signature:**
+
+```python
+def verify_experiment(experiment_id: str) -> VerificationReport:
+```
+
+**Parameters:**
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `experiment_id` | `str` | Yes | The ID of the Experiment to verify. |
+
+**Returns:** `VerificationReport` — always returned, whether or not issues were found. See
+§View Objects. Checks performed: (1) every required PerformanceRecord field (§2.6) is present
+on every record of every Run; (2) every ResultAggregate's `n_runs` and per-metric statistics are
+consistent with the Run records they were computed from.
+
+**Raises:**
+
+| Exception | When |
+|---|---|
+| `cc.EntityNotFoundError` | No Experiment with `experiment_id` exists. |
+
+**Example:**
+
+```python
+import corvus_corone as cc
+
+try:
+    report = cc.verify_experiment(experiment.id)
+    if report.issues:
+        print(f"{len(report.issues)} integrity issues found:")
+        for issue in report.issues:
+            print(f"  Run {issue.run_id}: {issue.description}")
+    else:
+        print(f"OK — {report.runs_verified} runs verified, 0 issues.")
+except cc.EntityNotFoundError as e:
+    print(f"Experiment not found: {e}")
+```
+
+---
+
 ## Exception Hierarchy
 
 All exceptions are defined in `corvus_corone.exceptions` and re-exported from
@@ -1263,18 +1687,21 @@ and does not add to them. The classes a caller of the facade can encounter are:
 
 | Class | Parent | Raised by |
 |---|---|---|
-| `ValidationError` | `CorvusError` | `cc.create_study()`, `cc.lock_study()` |
+| `ValidationError` | `CorvusError` | `cc.create_study()`, `cc.lock_study()`, `cc.register_problem()`, `cc.register_algorithm()` |
 | `StudyAlreadyLockedError` | `ValidationError` | `cc.update_study()` |
 | `StudyNotLockedError` | `ValidationError` | `cc.run()` on a draft Study |
+| `InterfaceViolationError` | `ValidationError` | `cc.register_algorithm()`, when the Algorithm does not satisfy the Algorithm Interface (ADR-015); added 2026-09-10, REF-TASK-0052 |
 | `BudgetExhaustedError` | `BudgetError` | `Problem.evaluate()`; caught by the Runner, not propagated to `cc.run()` |
 | `SeedCollisionError` | `ReproducibilityError` | `cc.run()` |
+| `StorageError` | `CorvusError` | `cc.run()`, if the repository becomes unavailable mid-Experiment (ADR-027: the Experiment ends `"failed"` and the error propagates); added 2026-09-10, REF-TASK-0062 |
 | `EntityNotFoundError` | `StorageError` | every `cc.get_*()`, and any function taking an entity ID |
 | `SchemaVersionError` | `StorageError` | any repository read of an artifact written under an incompatible schema major |
-| `UnsupportedFormatError` | `IntegrationError` | `cc.export_raw_data()` |
-| `ExportValidationError` | `IntegrationError` | `cc.export_raw_data()` |
+| `CodeReferenceError` | `IntegrationError` | `cc.register_algorithm()`, when `code_reference` is not version-pinned by form, or a possible live resolution attempt confirms it does not resolve (best-effort — ADR-032); added 2026-09-10, REF-TASK-0052 |
+| `UnsupportedFormatError` | `IntegrationError` | `cc.export_raw_data()`, `cc.preview_export()`, `cc.export()` |
+| `ExportValidationError` | `IntegrationError` | `cc.export_raw_data()`; `cc.export()`, when a `blocks_export` manifest item is unresolved by `overrides` (added 2026-09-10, REF-TASK-0053) |
 | `MetricUndefinedError` | `AnalysisError` | `cc.get_result_aggregates()` when a metric is undefined for the data |
 | `RunNotCompleteError` | `AnalysisError` | `cc.get_result_aggregates()`, `cc.generate_reports()` |
-| `ExperimentNotCompleteError` | `AnalysisError` | `cc.generate_reports()` |
+| `ExperimentNotCompleteError` | `AnalysisError` | `cc.generate_reports()`; `cc.preview_export()`, `cc.export()` (added 2026-09-10, REF-TASK-0053) |
 
 `CorvusCoroneError`, `NotFoundError` and a single conflated `StudyLockedError` were the names
 an earlier draft of this document used. ADR-015 removed all three: the first is a duplicate
@@ -1378,7 +1805,6 @@ confirm it was not truncated or modified.
 - Any ID in `algorithm_ids` does not exist in the algorithm registry.
 - `repetitions < 1`.
 - `budget < 1`.
-- `seed_strategy` is not one of the recognised values.
 - `sampling_strategy` is not one of the recognised values.
 - `improvement_epsilon` is non-null and `< 0.0`.
 - `max_records_per_run` is non-null and `< 1`.
@@ -1459,14 +1885,17 @@ What remains this document's responsibility is the relationship between the two 
 
 ### Relation to Interface Contracts (`02-interface-contracts/`)
 
-The facade (`corvus_corone`) is a thin coordination layer that delegates to the five
+The facade (`corvus_corone`) is a thin coordination layer that delegates to the six
 component interfaces defined in
-`docs/03-technical-contracts/02-interface-contracts/01-index.md`:
+`docs/03-technical-contracts/02-interface-contracts/01-index.md` (added Ecosystem Bridge §7,
+2026-09-10, REF-TASK-0053):
 
 | Facade function | Internal interface(s) used |
 |---|---|
 | `cc.list_problems()`, `cc.get_problem()` | Repository §5 (problem instance registry reads) |
+| `cc.register_problem()` | Repository §5 (Problem Instance write) |
 | `cc.list_algorithms()`, `cc.get_algorithm()` | Repository §5 (algorithm instance registry reads) |
+| `cc.register_algorithm()` | Repository §5 (Algorithm Instance write); Algorithm §2 (`get_parameter_schema()`, interface-conformance check) |
 | `cc.create_study()` | Repository §5 (Study write); Problem §1 and Algorithm §2 (ID validation) |
 | `cc.update_study()` | Repository §5 (Study read, lock check) |
 | `cc.run()` | Runner §3 (orchestrates all Runs); Problem §1 (evaluation); Algorithm §2 (search step) |
@@ -1474,7 +1903,9 @@ component interfaces defined in
 | `cc.get_runs()` | Repository §5 (Run reads) |
 | `cc.get_result_aggregates()` | Analyzer §4 (metric computation); Repository §5 (ResultAggregate reads) |
 | `cc.generate_reports()` | Analyzer §4 (report generation); Repository §5 (Report write) |
+| `cc.verify_experiment()` | Repository §5 (PerformanceRecord, ResultAggregate reads) |
 | `cc.export_raw_data()` | Repository §5 (PerformanceRecord reads); export serialization |
+| `cc.preview_export()`, `cc.export()` | Ecosystem Bridge §7 (manifest computation, format conversion); Repository §5 (reads) |
 
 The public API contract (this document) specifies **what** each function does and what it
 returns. The interface contracts specify **how** those results are produced by the

@@ -1,4 +1,4 @@
-"""LocalFileRepository — V1 production storage backend.
+"""LocalFileRepository — prototype of the V1 storage backend.
 
 Stores all entities as JSON files on the local filesystem. Each entity type
 lives in its own subdirectory; files are named by UUID with no path-based
@@ -719,7 +719,7 @@ class _FileReportRepository(ReportRepository):
 class LocalFileRepository(RepositoryFactory):
     """RepositoryFactory backed by JSON files on the local filesystem (V1).
 
-    This is the production storage backend for V1. It satisfies ADR-001's
+    This is a prototype of the V1 storage backend, not production code. It satisfies ADR-001's
     swap guarantee: the same client code that works with
     :class:`~corvus_corone.repository.in_memory.InMemoryRepositoryFactory`
     will work without modification when passed a ``LocalFileRepository``.

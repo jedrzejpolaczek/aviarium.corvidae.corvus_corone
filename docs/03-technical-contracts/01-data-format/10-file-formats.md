@@ -7,7 +7,7 @@ CONNECTS TO:
   ← §2 entity schemas     : every file described here stores an entity defined in §2
   → ADR-001               : the server-compatibility design constraint that shapes this layout
   → 02-interface-contracts/01-index.md §5 : Repository interface — the layout is its implementation detail
-  → src/corvus_corone/repository/local_file.py : the production implementation of this layout
+  → src/corvus_corone/repository/local_file.py : a prototype of this layout
 -->
 
 ---
@@ -73,7 +73,7 @@ and information-loss manifest keys are in
 ## §3.2 LocalFileRepository internal storage
 
 > **Source:** `corvus_corone.repository.local_file.LocalFileRepository`
-> **Reference implementation:** REF-TASK-0036 / IMPL-010
+> **Prototype implementation:** REF-TASK-0036 / IMPL-010
 > **Verified by:** `tests/unit/test_repository_interface.py` (parametrized over both
 > `InMemoryRepositoryFactory` and `LocalFileRepository`)
 

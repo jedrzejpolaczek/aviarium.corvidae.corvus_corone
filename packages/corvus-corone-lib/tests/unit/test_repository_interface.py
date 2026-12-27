@@ -773,7 +773,7 @@ class TestADR001SwapGuarantee:
     Per ADR-001: swapping ``InMemoryRepositoryFactory`` for ``LocalFileRepository``
     (or any future ``ServerRepository``) must require zero changes to client code.
     Client functions accept ``RepositoryFactory`` — not the concrete type.
-    These tests run the same client functions against both production-ready backends.
+    These tests run the same client functions against both prototype backends.
     """
 
     def test_problem_workflow_in_memory(self) -> None:

@@ -30,8 +30,8 @@ Generated: 2026-03-04. Updated: 2026-09-10. Update whenever a milestone closes o
 | Metric taxonomy | REF-TASK-0014 | ✅ 9 metrics, Standard Reporting Set, selection guide; implementation references land with IMPL-011 |
 | Interface contracts | — | ✅ 6 interfaces + cross-cutting; every method carries semantics, preconditions, postconditions and exceptions |
 | Data format | — | ✅ 8 entity schemas (Performance Record gained `schema_version`, REF-TASK-0057), file formats, interoperability mappings, CV-001..CV-024, schema version 0.0.4 |
-| Ecosystem integration | — | ✅ COCO, IOHprofiler and Nevergrad mappings documented; IOH and Nevergrad bridges implemented |
-| Implementation — Core Library | IMPL-000..027 | ⚠️ IMPL-000, 010, 023, 025 done; IMPL-001..009, 011..022, 024, 026, 027 not started |
+| Ecosystem integration | — | ✅ COCO, IOHprofiler and Nevergrad mappings documented; prototypes of the IOH and Nevergrad bridges exist, production bridges not started |
+| Implementation — Core Library | IMPL-000..027 | ⛔ Production implementation not started: IMPL-001..027 open. IMPL-000 (repository setup) done. Prototypes, used to check the specification, exist for IMPL-010, 023 and 025 |
 | Implementation — Researcher Agent (Pilot V2) | IMPL-028..036 | ⛔ Not started *(post-V1)* |
 | Implementation — Autonomous (Pilot V3) | IMPL-037..047 | ⛔ Not started *(post-V1)* |
 | Learner Actor | REF-TASK-0025..0030, IMPL-044..046 | ⛔ Not started *(post-V1)* |
@@ -454,8 +454,8 @@ by editing keeps its own milestone below.
   §Failure Handling specified `ImportError` when `nevergrad` is not installed, `RuntimeError` when
   `suggest()` or `observe()` is called before `initialize()`, and `ValueError` for an unsupported
   variable type — three classes outside the ADR-015 taxonomy, from which every interface
-  implementation must raise. `nevergrad_adapter.py` raised exactly those three. *Fulfilled:
-  IMPL-004; the IMPL-025 adapter now follows the decision.*
+  implementation must raise. `nevergrad_adapter.py` raised exactly those three. *Fulfills
+  IMPL-004; the IMPL-025 prototype adapter now follows the decision.*
 
 ### MANIFESTO
 - [x] **[REF-TASK-0032] Reconcile anti-pattern numbering and add to MANIFESTO** — add Anti-patterns section; resolve missing AP-2; update SRS §6 references from C1 to MANIFESTO
@@ -601,8 +601,8 @@ by editing keeps its own milestone below.
   definition and cannot appear in a computed manifest. UC-02/UC-04's registration functions
   already applied this session's own convention (structured `dict` parameter, not flat kwargs, for
   entities with nested sub-objects); `cc.export()`'s `overrides` follows the same pattern for the
-  same reason. *Fulfills IMPL-024 and IMPL-017; IMPL-023 was built without this contract and
-  should be checked against it.*
+  same reason. *Fulfills IMPL-024 and IMPL-017; the IMPL-023 prototype was built without this contract
+  and should be checked against it.*
 
 ---
 
@@ -671,7 +671,7 @@ by editing keeps its own milestone below.
 - [ ] **`[IMPL-007]`** Experiment Runner — `runner/runner.py`: `deepcopy` isolation per run, determinism test, independence test · *Refs: MANIFESTO Principle 18*
 - [ ] **`[IMPL-008]`** Seed Manager — `runner/seed_manager.py`: `generate_seeds()` via `numpy.random.SeedSequence.spawn()`
 - [ ] **`[IMPL-009]`** Data entities — `storage/entities.py`: `RunRecord`, `PerformanceRecord`, `StudyRecord` (UUID IDs, JSON round-trip) · *Refs: docs/03-technical-contracts/01-data-format/01-index.md, ADR-001*
-- [x] **`[IMPL-010]`** Repository interface + LocalFileRepository — `storage/repository.py`: `Repository` ABC, `LocalFileRepository`, `RepositoryContractTest` · *Fulfills: REF-TASK-0023*
+- [ ] **`[IMPL-010]`** Repository interface + LocalFileRepository — `storage/repository.py`: `Repository` ABC, `LocalFileRepository`, `RepositoryContractTest` · *Fulfills: REF-TASK-0023* · *Prototype with tests exists in `packages/`; production implementation not started*
 - [ ] **`[IMPL-011]`** Metric taxonomy — `analysis/metrics.py`: `@metric` registry; `QUALITY-BEST_VALUE_AT_BUDGET`, `TIME-EVALUATIONS_TO_TARGET`, `RELIABILITY-SUCCESS_RATE`; implementation refs added to `03-metric-taxonomy/01-index.md` · *Fulfills: REF-TASK-0015*
 - [ ] **`[IMPL-012]`** Statistical analysis — `analysis/statistical.py`: three-level (exploratory summary, Wilcoxon/Kruskal-Wallis + Holm-Bonferroni, Cliff's delta); `ThreeLevelAnalysis.analyze()` requires all three levels · *Fulfills: REF-TASK-0020*
 - [ ] **`[IMPL-013]`** Anytime performance — `analysis/anytime.py`: `compute_anytime_curve`, `compute_ecdf`, `compute_ecdf_area` (empirical normalization per ADR-007, integration domain per ADR-024; LOCF over `best_so_far` per ADR-003 and ADR-023); basic IOHprofiler `.dat` export · *Fulfills: REF-TASK-0016*
@@ -693,9 +693,9 @@ by editing keeps its own milestone below.
 - [ ] **`[IMPL-020]`** ADR-009 + 02-statistical-methodology.md: diversity requirements (≥5 problems, ≥2 dimensionality ranges); Level 1 VIZ-L1-01..03 spec in §2; Wilcoxon/Kruskal decision tree in §3 · *Fulfills: REF-TASK-0019, REF-TASK-0020, REF-TASK-0021*
 - [ ] **`[IMPL-021]`** Sensitivity documentation — `SensitivityReport(BaseModel)` in `storage/entities.py`, `docs/03-technical-contracts/01-data-format/03-algorithm-instance.md`, `01-contribution-guide.md §2` · *Fulfills: REF-TASK-0022*
 - [ ] **`[IMPL-022]`** Bulk PerformanceRecord storage — ADR-010 (decided from benchmark evidence); `LocalFileRepository.save_bulk_records()`; round-trip test · *Fulfills: REF-TASK-0024*
-- [x] **`[IMPL-023]`** IOHprofiler bridge — `bridge/iohprofiler.py`: full `.dat` export + `.meta.json` sidecar (seed, run_id, wall_time); round-trip test; `docs/03-technical-contracts/01-data-format/10-file-formats.md` mapping table · *Fulfills: REF-TASK-0007*
-- [ ] **`[IMPL-024]`** COCO bridge — **blocked on REF-TASK-0005 spike**; `bridge/coco_exporter.py`; continuous-only warning; `docs/03-technical-contracts/01-data-format/10-file-formats.md` mapping with documented data loss · *Fulfills: REF-TASK-0005*
-- [x] **`[IMPL-025]`** Nevergrad adapter — **blocked on REF-TASK-0006 spike**; `algorithms/adapters/nevergrad_adapter.py`; `ng.p.Dict` → `SearchSpace`; tutorial; `docs/03-technical-contracts/01-data-format/10-file-formats.md` mapping · *Fulfills: REF-TASK-0006*
+- [ ] **`[IMPL-023]`** IOHprofiler bridge — `bridge/iohprofiler.py`: full `.dat` export + `.meta.json` sidecar (seed, run_id, wall_time); round-trip test; `docs/03-technical-contracts/01-data-format/10-file-formats.md` mapping table · *Fulfills: REF-TASK-0007* · *Prototype with tests exists in `packages/`; production implementation not started*
+- [ ] **`[IMPL-024]`** COCO bridge — `bridge/coco_exporter.py`; continuous-only warning; `docs/03-technical-contracts/01-data-format/10-file-formats.md` mapping with documented data loss · *Fulfills: REF-TASK-0005*
+- [ ] **`[IMPL-025]`** Nevergrad adapter — `algorithms/adapters/nevergrad_adapter.py`; `ng.p.Dict` → `SearchSpace`; tutorial; `docs/03-technical-contracts/01-data-format/10-file-formats.md` mapping · *Fulfills: REF-TASK-0006* · *Prototype exists in `packages/`, without automated tests; production implementation not started*
 - [ ] **`[IMPL-026]`** LLM-as-judge — `analysis/llm_judge.py`: `ManifestoReview` Pydantic model, `StudyDesignJudge.review()`, Ollama structured output; optional `corvus-corone[llm]` extra
 - [ ] **`[IMPL-027]`** RAG over `papers/` — `papers_rag.py`: FAISS index, `PapersRAG.why(metric_id)` via Ollama; optional `corvus-corone[rag]` extra; references Bartz-Beielstein 2020
 

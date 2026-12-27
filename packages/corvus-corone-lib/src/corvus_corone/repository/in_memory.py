@@ -1,10 +1,11 @@
 """In-memory implementation of all domain repositories.
 
-:class:`InMemoryRepositoryFactory` is the V1 implementation used in tests
-and local development. It stores all entities in Python dicts — no file I/O.
-A :class:`LocalFileRepository` that writes JSON to disk is the production V1
-target (future work); it will implement the same interfaces defined in
-:mod:`corvus_corone.repository.interfaces`.
+:class:`InMemoryRepositoryFactory` is a prototype used in tests and local
+development. It stores all entities in Python dicts — no file I/O.
+:class:`LocalFileRepository`, which writes JSON to disk, is a prototype of the
+V1 storage backend and implements the same interfaces, defined in
+:mod:`corvus_corone.repository.interfaces`. The production implementation has
+not started.
 
 Design notes
 ------------

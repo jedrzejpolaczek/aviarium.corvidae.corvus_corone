@@ -47,12 +47,14 @@ GitHub project board [URL](https://github.com/users/jedrzejpolaczek/projects/12)
 
 # Technical details
 
+The product today is the specification in [docs/](docs/). The code in `packages/` and `spikes/` is prototype code, written to check whether parts of the specification make sense. It is not part of a production release. The production implementation has not started.
+
 Corvus Corone is structured as a **uv workspace** with two packages:
 
-- **corvus-corone-lib** — core benchmarking library. Specified in full; implemented so far: the storage layer, the exception taxonomy, the IOHprofiler exporter and the Nevergrad adapter. Problem and Algorithm interfaces, Experiment Runner, Analysis Engine, Reporting Engine and the CLI are specified and not yet built.
+- **corvus-corone-lib** — core benchmarking library. Specified in full. Prototypes exist for the storage layer, the exception taxonomy, the IOHprofiler exporter and the Nevergrad adapter. Problem and Algorithm interfaces, Experiment Runner, Analysis Engine, Reporting Engine and the CLI are specified and have no code yet.
 - **corvus-corone-pilot** — AI-powered pilot built on LangGraph, MCP and Ollama. **Outside the V1 release** ([SRS §1 V1 Release Scope](docs/02-design/01-software-requirement-specification/01-srs/01-SRS.md)). Two planned tiers: V2 Researcher and V3 Autonomous.
 
-The system interoperates with COCO, IOHprofiler, and Nevergrad ecosystems via documented data-format mappings.
+The system is specified to interoperate with the COCO, IOHprofiler, and Nevergrad ecosystems via documented data-format mappings.
 
 Full architecture documentation: [docs/02-design/02-architecture/](docs/02-design/02-architecture/)
 
@@ -77,10 +79,10 @@ Full architecture documentation: [docs/02-design/02-architecture/](docs/02-desig
 │   ├── GLOSSARY.md
 │   └── ROADMAP.md
 ├── packages/
-│   ├── corvus-corone-lib/      <- Core benchmarking library
+│   ├── corvus-corone-lib/      <- Core benchmarking library (prototypes, not production code)
 │   │   ├── src/
 │   │   └── tests/
-│   └── corvus-corone-pilot/    <- AI-powered pilot
+│   └── corvus-corone-pilot/    <- AI-powered pilot (package scaffolding only)
 │       ├── src/
 │       └── tests/
 ├── scripts/
@@ -142,9 +144,10 @@ The hook runs the documentation integrity check, ruff, mypy and pytest before ev
 # Usage
 
 > **Status: v0.1.0 — pre-implementation.** The library is being built documentation-first.
-> The contracts are written; most of the library is not. What exists today is the storage
-> layer, the exception taxonomy, the IOHprofiler exporter and the Nevergrad adapter.
-> You cannot yet run a benchmarking study.
+> The specification exists; the production implementation has not started. The code in the
+> repository is prototypes, used to check the specification: the storage layer, the exception
+> taxonomy, the IOHprofiler exporter and the Nevergrad adapter. The storage layer and the
+> exporter have automated tests. You cannot yet run a benchmarking study.
 
 **TODO — write this section after IMPL-017 (Public API + CLI).** It must contain, in this
 order: installing the package, the six `corvus` commands from
@@ -177,8 +180,8 @@ macOS and Linux users can use `make lint`, `make format`, `make type`, `make tes
 
 Tests live inside each workspace package:
 
-- `packages/corvus-corone-lib/tests/` — unit and integration tests for the core library
-- `packages/corvus-corone-pilot/tests/` — unit and integration tests for the pilot
+- `packages/corvus-corone-lib/tests/` — unit and interoperability tests for the core library prototypes
+- `packages/corvus-corone-pilot/tests/` — a placeholder test only; the pilot has no code yet
 
 Run all tests from the repository root:
 

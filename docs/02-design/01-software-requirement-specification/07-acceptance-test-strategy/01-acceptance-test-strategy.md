@@ -52,6 +52,9 @@ A requirement is considered accepted when its designated test category passes.
 Every FR maps to at least one test file. Files marked ✅ exist; files marked 🚧 are planned
 and will be created as the corresponding feature is implemented.
 
+> **What ✅ means today.** The test file exists and runs against prototype code in `packages/`.
+> It does not mean that the requirement is accepted: the production implementation has not started.
+
 > **On the ✅ marks.** Four rows carried ✅ against
 > `tests/e2e/test_uc01_researcher_study.py` and `tests/e2e/test_uc02_contribute_algorithm.py`,
 > which do not exist. Those were the interface stubs described under *Acceptance Scenarios*

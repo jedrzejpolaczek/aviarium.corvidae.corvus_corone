@@ -133,10 +133,10 @@ Completion of `data-format.md` §6
         "labels": ["architecture", "srs", "blocked"],
         "body": """
 ## Why This Task
-SRS §4 cannot be written speculatively — functional requirements written before implementation are often inaccurate. C2 containers are now implemented in code (weeks 1–16). Writing FR-XX from working public methods produces requirements that are specific, testable, and accurate. Without this, SRS §4 remains a placeholder and the traceability chain from MANIFESTO to code is broken.
+SRS §4 cannot be written speculatively — functional requirements written before implementation are often inaccurate. C2 containers are now specified; the code in `packages/` is prototypes used to check the specification, and the production implementation has not started. Writing FR-XX from the specified containers produces requirements that are specific, testable, and accurate. Without this, SRS §4 remains a placeholder and the traceability chain from MANIFESTO to code is broken.
 
 ## Summary
-Sections §4 (Functional Requirements), §5 NFR measurable criteria, §7 (Interface Requirements), and §8 (Acceptance Test Strategy) of the SRS require C2 containers to be designed first. C2 is now complete after Phases 1–2 implementation.
+Sections §4 (Functional Requirements), §5 NFR measurable criteria, §7 (Interface Requirements), and §8 (Acceptance Test Strategy) of the SRS require C2 containers to be designed first. The C2 design is now complete.
 
 ## Acceptance Criteria
 - [ ] §4 has formal FR-XX requirements for each C2 container with MoSCoW priority and acceptance criteria

@@ -208,7 +208,7 @@ The acceptance test strategy, including the 49 acceptance scenarios for UC-01 an
 ## Coding standards
 
 - **Style guide**: [Google Python Style Guide](https://google.github.io/styleguide/pyguide.html)
-- **Linter / formatter**: [ruff](https://docs.astral.sh/ruff/) — line length 100, import sorting enabled (`extend-select = ["I"]`)
+- **Linter / formatter**: [ruff](https://docs.astral.sh/ruff/) — line length 100, import sorting enabled (`extend-select = ["I"]`); pinned to an exact version in `pyproject.toml`, so local checks and CI apply the same rules
 - **Type checker**: [mypy](https://mypy.readthedocs.io/) in strict mode
 - **Terminology**: all code identifiers and docstrings must use exact terms from [docs/GLOSSARY.md](docs/GLOSSARY.md)
 

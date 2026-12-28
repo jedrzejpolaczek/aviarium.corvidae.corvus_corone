@@ -18,7 +18,9 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-	"ruff>=0.6.8",
+	# Pinned exactly: uv.lock is not committed, so a range lets CI install a newer
+	# ruff with new rules and fail on unchanged code. Upgrade deliberately.
+	"ruff==0.15.2",
 	"mypy>=1.11.0",
 	"pytest>=8.3.0",
 ]

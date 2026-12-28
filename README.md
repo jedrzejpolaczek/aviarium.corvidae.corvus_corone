@@ -3,7 +3,7 @@
 
 # Project data
 
-Project name: Corvus Corone — HPO Algorithm Benchmarking Platform
+Project name: Corvus Corone
 
 Application name: corvus-corone
 
@@ -11,7 +11,9 @@ Additional names: corvus (CLI command name)
 
 Software version: 0.1.0
 
-Repository Purpose: Python library and AI-powered pilot for reproducible, statistically rigorous benchmarking of hyperparameter optimization (HPO) algorithms. The system enforces scientific best practices — pre-registration of research questions, seed management, run independence, scoped conclusions — derived from the benchmarking methodology in *Benchmarking in Optimization: Best Practice and Open Issues* (Bartz-Beielstein et al., 2020).
+Repository Purpose: Corvus Corone is an open framework, currently at the specification stage, for running computational experiments under rules fixed in advance. The researcher approves a plan; a person or an AI coding agent supplies only the algorithm. Corvus is designed to run the experiment itself, check it against the plan, and record results, failures and deviations. These checks are ordinary code and use no AI. Corvus does not judge whether an algorithm is correct.
+
+The current specification covers benchmarking of hyperparameter optimisation (HPO) algorithms. Extending it to a second problem type, classification, is planned. The methodology follows *Benchmarking in Optimization: Best Practice and Open Issues* (Bartz-Beielstein et al., 2020). Optional AI modules, including the Corvus Pilot, are longer-term plans and are separate from these checks.
 
 <img src="https://upload.wikimedia.org/wikipedia/commons/f/fe/Carrion_Crow_%28Corvus_corone%29_%2825932479036%29.jpg" alt="Corvus corone — carrion crow" width="480">
 

@@ -28,8 +28,9 @@ MANIFESTO  →  SRS  →  ADR  →  03-technical-contracts/  →  C2 / C3 / C4  
   that defines `FR-*`, `NFR-*`, `UC-*` and `CONST-*`, and, in §1, the V1 release scope.
 - **[ADRs](02-design/02-architecture/01-adr/)** are the only place that records decisions.
 - **C2, C3 and C4 are descriptive.** They explain how the normative material is grouped into
-  containers and components and why. They may cite, never coin — outside the two C2 documents
-  named above, and only for the surface named there.
+  containers and components and why. They may cite, never coin — outside the three exceptions
+  named above (two C2 documents and one scientific-practice document), and only for the surface
+  named there.
 
 ---
 

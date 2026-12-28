@@ -256,9 +256,9 @@ flowchart TB
 |---|---|---|---|
 | 1 | Algorithm Author | Public API + CLI | `AlgorithmInstance` record: `name`, `algorithm_family`, `code_reference` (version-pinned), `configuration_justification`, `hyperparameters`, `known_assumptions` |
 | 2 | Public API + CLI | Algorithm Registry | `register_algorithm(algorithm)` — full `AlgorithmInstance` |
-| 3 | Algorithm Registry | Algorithm Registry | Validation: `code_reference` resolvable and version-pinned; `configuration_justification` non-empty; hyperparameter schema matches declared names; Algorithm interface satisfied |
+| 3 | Algorithm Registry | Algorithm Registry | Validation: `code_reference` version-pinned by form, resolution attempted best-effort (ADR-032); `configuration_justification` non-empty; hyperparameter schema matches declared names; Algorithm interface satisfied |
 | 4 | Algorithm Registry | Results Store | `AlgorithmInstance` persisted under `algorithms/<id>/` with assigned UUID |
-| 5 | Public API + CLI | Algorithm Author | Registered ID or structured rejection (F1–F4: interface missing, code unresolvable, no justification, schema mismatch) |
+| 5 | Public API + CLI | Algorithm Author | Registered ID or structured rejection (F1–F4: interface missing, code_reference malformed or confirmed absent, no justification, schema mismatch) |
 
 **End state:** `AlgorithmInstance` record published and available in `list_algorithms()` for Study design. The implementation is version-pinned and independently reproducible.
 

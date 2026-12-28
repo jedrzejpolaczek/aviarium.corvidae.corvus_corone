@@ -24,7 +24,7 @@ instances, which only disappear from listings.
 
 | Component | Responsibility | Implements |
 |---|---|---|
-| Instance Validator | Applies the registration rules, including the pinned `code_reference` and the non-empty configuration justification | FR-05 – FR-07; [`03-algorithm-instance.md`](../../../../../03-technical-contracts/01-data-format/03-algorithm-instance.md) |
+| Instance Validator | Applies the registration rules, including the pinned `code_reference`, the non-empty configuration justification, the hyperparameter schema, the `implementation`-vs-interface check when given, and the `contribution_type`-conditional `sensitivity_report` requirement | FR-05 – FR-07; [`03-algorithm-instance.md`](../../../../../03-technical-contracts/01-data-format/03-algorithm-instance.md); [`03-algorithm-interface.md`](../../../../../03-technical-contracts/02-interface-contracts/03-algorithm-interface.md) (`get_parameter_schema()`); REF-TASK-0058, closed 2026-09-10 |
 | Supersession Manager | Records the lineage between an instance and the registration that replaces it | ADR-020; [`06-repository-interface.md`](../../../../../03-technical-contracts/02-interface-contracts/06-repository-interface.md) |
 | Entity Store | Persists instances and resolves identifiers | [`06-repository-interface.md`](../../../../../03-technical-contracts/02-interface-contracts/06-repository-interface.md) |
 

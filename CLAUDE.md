@@ -75,9 +75,13 @@ trusting anything you read:
 | ADR-028 | `05-c4-level4-code/` is gone and the 45 C3 component files are eleven group indexes that define nothing. A component's behaviour is specified in its contract or it is not specified |
 | ADR-027 | there is no run-failure policy in V1: a failed Run is `status="failed"` with a `failure_reason` and the Experiment continues. No `on_failure`, no `skipped`/`aborted`/`partial`, no `timeout_s`, no `memory_limit_mb` |
 | ADR-026 | `03-technical-contracts/` is not quite the only place that defines boundary vocabulary: `02-cli-spec.md` (CLI surface), `03-report-format-spec.md` (report sections) and `02-statistical-methodology.md` (`VIZ-L1-NN`) are authoritative for those surfaces and no others |
+| ADR-031 | ADR-009's Enforcement section (`DiversityValidationError`, checks at "Study plan submission" and "Experiment start") is superseded: the check happens once, at `lock_study()`, and raises `ValidationError` (ADR-013, ADR-015, ADR-020) |
+| ADR-033 | `InterfaceViolationError` is Algorithm-only, not "Algorithm or Problem" as ADR-015's table says: a Problem Instance is a data record, not code satisfying an interface, so `register_problem()` only ever raises `ValidationError` |
 
 Partial supersessions currently in force, in addition to ADR-006's licensing clauses:
-the Parquet column table of ADR-010 (ADR-023 added `best_so_far`).
+the Parquet column table of ADR-010 (ADR-023 added `best_so_far`); the Enforcement section
+of ADR-009 (ADR-031, applying ADR-013/ADR-015/ADR-020); the `InterfaceViolationError` row of
+ADR-015's taxonomy table (ADR-033).
 
 ## 5. Vocabulary that is easy to get wrong
 

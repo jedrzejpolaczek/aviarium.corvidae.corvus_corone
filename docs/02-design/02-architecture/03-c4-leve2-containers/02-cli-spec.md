@@ -80,6 +80,7 @@ parse stderr to identify the error category without parsing the free-form messag
 | `3` | Locked entity — `StudyAlreadyLockedError` from the Python API (ADR-015). |
 | `4` | Unsupported format — `UnsupportedFormatError` from the Python API. |
 | `5` | Export validation failure — `ExportValidationError` or integrity check failed. |
+| `6` | Repository unavailable — `StorageError` from the Python API (ADR-027). Added 2026-09-10, REF-TASK-0062. |
 | `10` | Seed collision — `SeedCollisionError` from the Python API. |
 
 ---
@@ -400,7 +401,6 @@ study = cc.create_study(
     algorithm_ids=["cma-es-default", "nelder-mead-default"],
     repetitions=30,
     budget=10_000,
-    seed_strategy="sequential",
     pre_registered_hypotheses=[
         {
             "hypothesis": "CMA-ES achieves lower median QUALITY-BEST_VALUE_AT_BUDGET.",
@@ -437,7 +437,7 @@ Exported 30 000 PerformanceRecords to /home/researcher/sphere-study-raw.csv
 ## Relation to Python API
 
 Every CLI command is required to delegate to a public API function (FR-40). The table below shows
-the mapping, and the one command that does not yet satisfy the requirement.
+the mapping.
 For full parameter documentation, exception details, and return type descriptions, see
 `docs/03-technical-contracts/04-public-api-contract.md`.
 
@@ -447,7 +447,7 @@ For full parameter documentation, exception details, and return type description
 | `corvus list-algorithms [--family ...]` | `cc.list_algorithms(family=...)` |
 | `corvus run <study_id>` | `cc.run(study_id)` |
 | `corvus report <experiment_id>` | `cc.generate_reports(experiment_id)` |
-| `corvus verify <experiment_id>` | *none.* The facade has no integrity-check function, so this command offers a capability the facade lacks, which FR-40 forbids. Open as REF-TASK-0054 |
+| `corvus verify <experiment_id>` | `cc.verify_experiment(experiment_id)` — non-empty `.issues` maps to exit code `5` (added 2026-09-10, REF-TASK-0054) |
 | `corvus export <experiment_id>` | `cc.export_raw_data(experiment_id, format=...)` |
 
 **Note:** `cc.create_study()`, `cc.update_study()`, `cc.lock_study()`, `cc.get_problem()`,

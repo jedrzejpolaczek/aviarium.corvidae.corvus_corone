@@ -85,9 +85,15 @@ Scope: This report covers algorithm(s) [A1, A2, ...] evaluated on problem(s)
 Conclusions in this report apply only to these conditions.
 ```
 
-Where `[A1, A2, ...]` are the algorithm instance IDs, `[P1, P2, ...]` are the
-problem instance IDs, `[B]` is the budget, and `[R]` is the repetition count —
-all taken from the Study record.
+Where `[A1, A2, ...]` are `Report.scope.algorithm_instance_ids`, `[P1, P2, ...]` are
+`Report.scope.problem_instance_ids`, `[B]` is `Report.scope.budget`, and `[R]` is
+`Report.scope.repetitions` (`docs/03-technical-contracts/01-data-format/09-report.md`,
+REF-TASK-0056). **This section is a rendered projection of `Report.scope` — it is not
+a second, independently maintained copy of the Study's values.** `Report.scope` is
+populated once, from the Study/Experiment, at generation time; the rendered HTML never
+reads the Study record directly. A Report inspected or regenerated independently of its
+originating Study (which may later be deprecated per ADR-020) therefore still carries its
+own scope.
 
 ### Limitations Section (MANDATORY)
 
@@ -116,9 +122,38 @@ Neither report type may contain:
   HPO tasks", or any equivalent.
 - A summary that presents only positive findings without the limitations section.
 
-Violation detection: the Jinja2 template MUST include a validation step (or the
-Reporting Engine MUST run a post-render check) that scans rendered output for
-the prohibited patterns and raises a `ValidationError` if found.
+> **Enforcement mechanism decided 2026-09-10 (REF-TASK-0059).** The two mechanisms this section
+> used to name as alternatives — a Jinja2 template validation step, or a post-render check — are
+> not actually alternatives. The **Limitations Enforcer** (a distinct component,
+> `04-c4-leve3-components/07-reporting-engine/01-index.md`) is the single authoritative check,
+> running as a post-render scan; nothing about correctness depends on the Jinja2 templates
+> themselves. This is not a change of behaviour so much as a removal of an "or" that implied a
+> choice no one had made — a post-render check is what a separate, testable component *is*, and
+> the templates were never going to be the enforcement point once the Limitations Enforcer existed
+> as a named component in the architecture.
+>
+> The four bullets above split into two different kinds of guarantee, not one check applied
+> uniformly:
+>
+> - **The first, second and fourth are structural, guaranteed by what the templates can
+>   generate**, not caught after the fact. Neither report template defines a block capable of
+>   rendering a ranking table or a "best algorithm" declaration (AP-1) — there is no code path
+>   that produces one, so there is nothing to detect. Every recommendation is rendered from
+>   `Report.scope`-bound data (§Scope Statement, above), so an "unscoped recommendation" would
+>   require a template bug, not a runtime input; this is the templates' responsibility to not
+>   introduce, not the Enforcer's to catch after rendering. The Limitations section is mandatory
+>   and non-empty by the schema validation rule (`09-report.md`), which the Limitations Enforcer
+>   checks directly against the `Report.limitations` field — a structural presence check, not a
+>   text scan.
+> - **The third is the one the Limitations Enforcer actually scans text for**, because free-text
+>   fields (the research question, the study name) are researcher-supplied and could contain this
+>   phrasing by accident. The check is a case-insensitive substring match against a **closed,
+>   versioned pattern list** — replacing "or any equivalent" with an exhaustive set: `"is the
+>   best"`, `"is recommended for all"`, `"outperforms all"`, `"the winning algorithm"`, `"clear
+>   winner"`. This is deliberately not "or any equivalent" — a phrase not on this list does not
+>   fail the check, and extending the list is a change to this document, not a judgment call made
+>   at render time. `ValidationError` is raised (ADR-015) if any pattern matches rendered text
+>   outside a code block or table cell showing raw data.
 
 ---
 
@@ -138,7 +173,7 @@ noted `[conditional]`.
 |---|---|---|
 | 1 | Header | Report title, experiment ID, generation timestamp, library version |
 | 2 | Scope Statement | Algorithms, problems, budget, repetitions — see §Shared Requirements |
-| 3 | Study Configuration | Study name, research question, seed strategy, sampling strategy, pre-registered hypotheses |
+| 3 | Study Configuration | Study name, research question, root seed, sampling strategy, pre-registered hypotheses |
 | 4 | Run Summary | Total runs, completed, failed; failed run IDs listed |
 | 5 | Level 1: Exploratory Data Analysis | Mandatory visualizations VIZ-L1-01..04; observations |
 | 6 | Level 2: Confirmatory Analysis | Statistical test results table; pre-registration labels |
@@ -154,7 +189,7 @@ Research Question:  [study.research_question]
 Study Name:         [study.name]
 Budget:             [study.budget] evaluations per Run
 Repetitions:        [study.repetitions] per (algorithm, problem) pair
-Seed Strategy:      [study.seed_strategy]
+Root Seed:          [study.root_seed]
 Sampling Strategy:  [study.sampling_strategy]
 Pre-Registered Hypotheses:
   H1: [hypothesis text] (test: [test_type])

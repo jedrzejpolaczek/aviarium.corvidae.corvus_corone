@@ -18,7 +18,8 @@
 | framework | string | yes | Library or framework used (e.g., `optuna`, `scikit-optimize`) |
 | framework_version | string | yes | Pinned version of the framework |
 | known_assumptions | list[string] | yes | Problem properties this algorithm assumes (e.g., `continuous search space`, `noise-free evaluations`) |
-| sensitivity_report | SensitivityReport | no | Documents how performance changes when key parameters are varied (MANIFESTO Principle 11). Required for algorithm contributions submitted via the contribution process; see §2.2.1 |
+| contribution_type | string | yes | `"personal"` (default) or `"community"`. Makes explicit what "submitted via the contribution process" (below) could not otherwise observe: `"personal"` is a researcher registering an Algorithm Instance for their own Studies; `"community"` is a submission intended for the shared registry via `01-contribution-guide.md`. Added 2026-09-10, REF-TASK-0058 |
+| sensitivity_report | SensitivityReport | required if `contribution_type == "community"`, else no | Documents how performance changes when key parameters are varied (MANIFESTO Principle 11). The contribution process (`01-contribution-guide.md` §3) required this before the field existed to check it against — `contribution_type` is what makes the requirement checkable instead of aspirational; see §2.2.1 |
 | deprecated | bool | yes | `true` once `deprecate_algorithm()` has been called; `false` on registration. Deprecated entities are excluded from `list_algorithms()` and still returned by `get_algorithm()` (ADR-020) |
 | deprecation_reason | string | no | Why the entity was deprecated. Required when `deprecated` is `true`, `null` otherwise |
 | superseded_by | string | no | UUID of the entity that replaces this one, when there is one. Deprecation without a replacement is legitimate — a problem may simply be withdrawn — so this stays optional even when `deprecated` is `true` |
@@ -26,13 +27,17 @@
 | created_at | datetime | yes | ISO 8601 UTC timestamp of creation |
 
 **Validation rules:**
-- All keys in `hyperparameters` must match the algorithm's declared parameter schema
-- `code_reference` must be resolvable and version-pinned (no floating references such as branch names)
+- All keys in `hyperparameters` must match the algorithm's declared parameter schema —
+  `Algorithm.get_parameter_schema()` (→ `02-interface-contracts/03-algorithm-interface.md`; added
+  2026-09-10, REF-TASK-0058). An empty schema means no declared constraint, not zero
+  hyperparameters accepted
+- `code_reference` must be version-pinned (no floating references such as branch names or `HEAD`) — checked unconditionally, by form, at registration. Whether it also *resolves* is checked best-effort: a live check is attempted, and a reference confirmed absent is rejected, but a live check that cannot be attempted at all (no network route) does not block registration — it leaves an informational note in `context` instead (ADR-032, REF-TASK-0058)
 - Two Algorithm Instances with identical `hyperparameters` and `code_reference` but different `id` are distinct records and must not be deduplicated silently
 - `version` is descriptive metadata for display and citation, never an addressing key (ADR-020). Entities are immutable: a revision is a **new** entity with a new UUID, and the old one is deprecated with `superseded_by` pointing at it
 - `deprecation_reason` is required when `deprecated` is `true`
 - `superseded_by`, when set, must resolve to an Algorithm Instance, must not be this entity, and must not close a cycle of `superseded_by` links
-- If `sensitivity_report` is present, it must pass the sub-schema validation in §2.2.1; `null` is valid (the field is optional in the schema but required by the contribution process)
+- If `sensitivity_report` is present, it must pass the sub-schema validation in §2.2.1
+- `sensitivity_report` is required (non-`null`) if `contribution_type == "community"`; `null` is valid when `contribution_type == "personal"` (decided 2026-09-10, REF-TASK-0058)
 
 ---
 

@@ -42,6 +42,11 @@ MAY implement it by invoking their single-suggestion logic `batch_size` times.
 - returned list length equals `batch_size`
 - every Solution in the list is within the search space bounds declared during `initialize()`
 
+**Exceptions:**
+- `PreconditionViolationError` — if `initialize()` has not been called before the first
+  `suggest()` call, or if `observe()` has not been called for all solutions from the previous
+  `suggest()` call (ADR-015 extension, REF-TASK-0061)
+
 **Isolation:**
 An Algorithm Instance holds state across `suggest`/`observe` cycles within ONE Run.
 State MUST NOT persist across Runs (enforced by `initialize()` resetting all internal state).
@@ -63,6 +68,10 @@ This is the core "tell" step. **Implementation is required.** Non-adaptive algor
 **Preconditions:**
 - `solution` was returned by the most recent `suggest()` call
 - `result` is a valid `EvaluationResult` (→ docs/03-technical-contracts/01-data-format/07-performance-record.md output of Problem.evaluate())
+
+**Exceptions:**
+- `PreconditionViolationError` — if `solution` was not returned by the most recent `suggest()`
+  call, or `initialize()` has not been called (ADR-015 extension, REF-TASK-0061)
 
 ---
 
@@ -86,6 +95,13 @@ MUST reset ALL internal state — no state from prior Runs may persist.
 - subsequent `suggest()`/`observe()` calls are reproducible given the same `seed`
 - all state from any prior Run is discarded
 
+**Exceptions:**
+- `ValidationError` — if `search_space` declares a variable type not present in
+  `get_supported_variable_types()` (ADR-015 extension, REF-TASK-0061)
+- `IntegrationError` — if the algorithm implementation depends on an optional external package
+  that is not installed (e.g. a missing `nevergrad` dependency; ADR-015 extension,
+  REF-TASK-0061)
+
 ---
 
 ### get_supported_variable_types() → list[str]
@@ -104,6 +120,47 @@ variables; the Registry rejects such pairings with a clear error message.
 - returned list is non-empty
 - all values are from the set `{"continuous", "integer", "categorical"}`
 - result is stable — returns the same list on every call, regardless of Run state
+
+---
+
+### get_parameter_schema() → list[ParameterDescriptor]
+
+> **Added 2026-09-10, REF-TASK-0058.** Gives `03-algorithm-instance.md`'s validation rule "all
+> keys in `hyperparameters` must match the algorithm's declared parameter schema" something to
+> check against — previously cited by five documents and defined by none.
+
+**Signature:**
+- returns: `list[ParameterDescriptor]` — one entry per hyperparameter this Algorithm accepts.
+  `ParameterDescriptor` reuses the **same shapes as `SearchSpace` variable descriptors**
+  (→ `docs/03-technical-contracts/01-data-format/02-problem-instance.md` §2.1 `variables`:
+  `ContinuousVariable`/`IntegerVariable` carry `lower`/`upper`, `CategoricalVariable` carries
+  `choices`): `{ name: str, type: "continuous" | "integer" | "categorical" | "fixed", lower: float | int | None, upper: float | int | None, choices: list[any] | None }`.
+  `type: "fixed"` is the one addition to the reused vocabulary — a hyperparameter with exactly
+  one legal value (e.g. an algorithm that always runs with `popsize` derived from dimension, not
+  researcher-set) — and takes neither `lower`/`upper` nor `choices`.
+
+**Semantics:**
+Declares the full set of keys `hyperparameters` (→ `03-algorithm-instance.md`) may contain, and
+the valid type/range/choices for each, at registration time. The Instance Validator checks every
+key in a submitted `hyperparameters` map against this list before registration succeeds
+(`ValidationError` if a key is absent from it or a value fails its descriptor — this is bad
+input, not an interface-conformance failure, so it is `ValidationError` rather than
+`InterfaceViolationError`).
+
+**Postconditions:**
+- returned list is stable — same result on every call, independent of Run or registration state
+- every `name` is unique within the returned list
+- `lower`/`upper` are set only for `"continuous"`/`"integer"` entries, `choices` only for
+  `"categorical"`, none of the three for `"fixed"`
+
+**Notes:**
+- An algorithm that cannot enumerate a fixed schema ahead of time (e.g. a generic wrapper passing
+  arbitrary keyword arguments through to an underlying optimizer it does not itself define,
+  such as `NevergradAdapter`) returns `[]`. An empty list means "no declared constraint", not "no
+  hyperparameters accepted" — the Instance Validator then admits any keys for that Algorithm, and
+  the burden of correctness falls back on `configuration_justification` (already mandatory) rather
+  than on structural validation. This is a real loss of a check, documented here rather than
+  silently assumed.
 
 ---
 

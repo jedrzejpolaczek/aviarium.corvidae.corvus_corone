@@ -28,7 +28,7 @@ commentary on it.
 | COCO Exporter | Writes the COCO archive formats, with the known losses declared | FR-23 – FR-26; [`11-interoperability-mappings.md`](../../../../../03-technical-contracts/01-data-format/11-interoperability-mappings.md) §4.1 |
 | IOH Exporter | Writes the IOHprofiler formats and the sidecar carrying what they cannot hold | [`11-interoperability-mappings.md`](../../../../../03-technical-contracts/01-data-format/11-interoperability-mappings.md) §4.2 |
 | Nevergrad Adapter | Presents a Nevergrad optimizer through the Algorithm Interface | [`03-algorithm-interface.md`](../../../../../03-technical-contracts/02-interface-contracts/03-algorithm-interface.md); [`11-interoperability-mappings.md`](../../../../../03-technical-contracts/01-data-format/11-interoperability-mappings.md) §4.3 |
-| Loss Auditor | Assembles the manifest and blocks an export whose losses exceed what the caller accepted | FR-24, FR-25 |
+| Loss Auditor | Assembles the manifest (`ManifestItem` per item) and blocks an export whose `blocks_export` items are not resolved by the caller's `overrides` | FR-24, FR-25; [`02-interface-contracts/08-ecosystem-bridge-interface.md`](../../../../../03-technical-contracts/02-interface-contracts/08-ecosystem-bridge-interface.md) (added 2026-09-10, REF-TASK-0053) |
 
 ---
 
@@ -36,7 +36,8 @@ commentary on it.
 
 | Subject | Contract |
 |---|---|
-| Field-by-field mappings and every `LOSS-*` manifest item | [`01-data-format/11-interoperability-mappings.md`](../../../../../03-technical-contracts/01-data-format/11-interoperability-mappings.md) |
+| `preview_export()`, `export()`, `ManifestItem` | [`02-interface-contracts/08-ecosystem-bridge-interface.md`](../../../../../03-technical-contracts/02-interface-contracts/08-ecosystem-bridge-interface.md) |
+| Field-by-field mappings, every `LOSS-*` manifest item and its `blocks_export` value | [`01-data-format/11-interoperability-mappings.md`](../../../../../03-technical-contracts/01-data-format/11-interoperability-mappings.md) |
 | File formats produced | [`01-data-format/10-file-formats.md`](../../../../../03-technical-contracts/01-data-format/10-file-formats.md) |
 | Exception classes for unsupported formats and incomplete source data | [`02-interface-contracts/07-cross-cutting-contracts.md`](../../../../../03-technical-contracts/02-interface-contracts/07-cross-cutting-contracts.md) |
 | Interface requirements per external system | `01-software-requirement-specification/06-interface-requirements/01-index.md` |

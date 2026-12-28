@@ -37,5 +37,5 @@ Researcher (study design reads); Experiment Runner (execution-time instance load
 Learner (algorithm metadata for visualizations).
 
 **Relevant SRS section:** FR-05 (Algorithm Instance records stored to the schema),
-FR-06 (unresolvable or unpinned `code_reference` rejected),
+FR-06 (`code_reference` not version-pinned by form, or confirmed absent when a resolution attempt succeeds, rejected — ADR-032),
 FR-07 (non-empty `configuration_justification` required).

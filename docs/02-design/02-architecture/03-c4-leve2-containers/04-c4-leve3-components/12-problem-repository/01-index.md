@@ -23,7 +23,7 @@ the *set* an entire Study proposes to use, against the diversity floor of ADR-00
 
 | Component | Responsibility | Implements |
 |---|---|---|
-| Instance Validator | Applies the registration rules — dimension agreement, variable bounds, required provenance | FR-01, FR-02; [`02-problem-instance.md`](../../../../../03-technical-contracts/01-data-format/02-problem-instance.md) |
+| Instance Validator | Applies the registration rules — dimension agreement, variable bounds, `provenance` (unconditionally required) and the `source_reference` it conditionally requires (clarified 2026-09-10, REF-TASK-0067 — "required provenance" previously did not say which of the two it meant) | FR-01, FR-02; [`02-problem-instance.md`](../../../../../03-technical-contracts/01-data-format/02-problem-instance.md) |
 | Supersession Manager | Records the lineage between an instance and the registration that replaces it | ADR-020; [`06-repository-interface.md`](../../../../../03-technical-contracts/02-interface-contracts/06-repository-interface.md) |
 | Entity Store | Persists instances and resolves identifiers | [`06-repository-interface.md`](../../../../../03-technical-contracts/02-interface-contracts/06-repository-interface.md) |
 

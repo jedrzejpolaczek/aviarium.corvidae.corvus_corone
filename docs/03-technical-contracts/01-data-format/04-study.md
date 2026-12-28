@@ -4,6 +4,21 @@
 
 > See GLOSSARY: [Study / Benchmarking Study](../../GLOSSARY.md#study--benchmarking-study)
 
+> **`experimental_design.seed_strategy` retracted 2026-09-10 (REF-TASK-0064).** The field
+> predates ADR-017 and named three seed-assignment approaches — `sequential`, `random`,
+> `latin-hypercube` — from an era when four competing seed mechanisms existed across the corpus.
+> ADR-017 replaced all four with one unconditional mechanism (`SeedSequence(root_seed)`, spawned
+> in fixed run-plan order) and recorded that `root_seed` was added to this schema, but never
+> recorded that `seed_strategy` should be removed — the same class of gap ADR-031 later named for
+> ADR-009's Enforcement section: a decision made, and the text it displaced left standing. By the
+> time this was found, none of the three values had operational content left: `"sequential"`
+> already describes the only order ADR-017 permits; `"random"` is the non-reproducible mechanism
+> ADR-017 explicitly rejected; `"latin-hypercube"` sought better statistical independence between
+> seed streams than naive assignment, which `SeedSequence.spawn()` already guarantees by
+> construction (ADR-017's own rationale). A field whose three values all produce identical
+> behavior is worse than no field — it lets a researcher believe they are choosing something.
+> `root_seed`, below, is what actually governs.
+
 | Name | Type | Required | Notes |
 | --- | --- | --- | --- |
 | id | string | yes | Study UUID (RFC 4122 v4) |
@@ -16,11 +31,10 @@
 | algorithm_instance_ids | list[string] | yes | Ordered list of Algorithm Instance UUIDs included in this study. A UUID never changes meaning, so it pins the instance exactly (ADR-020) |
 | experimental_design.budget_type | string | yes | Unit of budget measurement: `evaluations` (integer count), `wall_time` (seconds, float), or `combined`; must be consistent with all referenced ProblemInstance `evaluation.budget_type` values; locked before execution begins |
 | experimental_design.repetitions | int | yes | Number of independent runs per (problem, algorithm) pair. Must be declared before data collection begins |
-| experimental_design.seed_strategy | string | yes | How seeds are generated and assigned (e.g., `sequential`, `random`, `latin-hypercube`) |
 | experimental_design.budget_allocation | string | yes | How the evaluation budget is distributed across runs |
 | experimental_design.stopping_criteria | string | yes | What terminates a single run (e.g., `budget_exhausted`, `convergence_threshold`) |
 | pre_registered_hypotheses | list[Hypothesis] | yes | Hypotheses to be tested, declared before data collection begins (Principle 16). Must contain at least one entry before the Study can be locked. See §2.3.1 (ADR-021) |
-| root_seed | int | yes | Root seed of the Study. All Run seeds are spawned from `SeedSequence(root_seed)` in run-plan order (ADR-017). Archiving this single integer is sufficient to reproduce every Run seed |
+| root_seed | int \| null | yes, once locked | Root seed of the Study. All Run seeds are spawned from `SeedSequence(root_seed)` in run-plan order (ADR-017). `null` on a draft Study — ADR-017 assigns it at `lock_study()`, never before, and never by the researcher (FR-09). Archiving this single integer is sufficient to reproduce every Run seed. *(Nullability made explicit 2026-09-10, REF-TASK-0064 — this row previously said "yes" with no `null` case, which conflicted with ADR-017's "chosen at lock time.")* |
 | status | string | yes | `draft` or `locked`. Set to `draft` on creation; `lock_study()` transitions it to `locked`, after which the pre-registration fields are immutable (ADR-013) |
 | study_type | string | no | `"standard"` (default) or `"exploratory"`. An exploratory Study waives the diversity rules FR-32 and FR-33 and produces no Level 2 confirmatory output; the declaration is carried into the scope statement of both Reports (ADR-009, ADR-021). Every hypothesis of an exploratory Study carries `test_type = "none"`, and `CV-024` enforces the agreement (ADR-029) |
 | sampling_strategy | string | yes | Identifier of the PerformanceRecord sampling strategy (e.g., `log_scale_plus_improvement`); governs when the Runner writes records. Must be locked before execution begins. See `docs/02-design/02-architecture/01-adr/adr-002-performance-recording-strategy.md` |

@@ -71,7 +71,9 @@ Returns summaries of all non-deprecated Problem Instances matching the filter.
 Validates and persists a new Problem Instance. Returns the assigned ID.
 
 **Preconditions:** all docs/03-technical-contracts/01-data-format/02-problem-instance.md validation rules pass
-**Exceptions:** `ValidationError`
+**Exceptions:** `ValidationError` — never `InterfaceViolationError`: a Problem Instance is a data
+record, not code satisfying an interface, so it has no interface-conformance check to fail
+(ADR-033, deliberate, not an omission)
 
 #### deprecate_problem(id: str, reason: str, superseded_by: str | None = None) → None
 Marks the Problem Instance as deprecated. Deprecation is the **only** permitted mutation of an
@@ -120,14 +122,22 @@ replaced deletion.
 `AlgorithmFilter` fields: `algorithm_family`, `supported_variable_types` (subset match),
 `framework`, `contributed_by`.
 
-#### register_algorithm(algorithm: AlgorithmInstance) → str
-Validates and persists a new Algorithm Instance. Returns the assigned ID.
+#### register_algorithm(algorithm: AlgorithmInstance, implementation: type | None = None) → str
+Validates and persists a new Algorithm Instance. Returns the assigned ID. `implementation`,
+added 2026-09-10 (REF-TASK-0058), is the Algorithm class itself, passed directly by the caller
+rather than fetched from `code_reference` — see `04-public-api-contract.md`
+`cc.register_algorithm()` for why.
 
 **Preconditions:** all docs/03-technical-contracts/01-data-format/03-algorithm-instance.md validation rules pass; `code_reference` is
-resolvable and version-pinned (UC-02 F2); `configuration_justification` is non-empty (UC-02 F3)
-**Exceptions:** `ValidationError`, `CodeReferenceError`, `InterfaceViolationError` — the
-registered Algorithm does not satisfy the Algorithm Interface (ADR-015; UC-02 F1). How registration
-obtains the implementation it checks is not yet specified (REF-TASK-0058)
+version-pinned by form, and, when a live resolution attempt is possible, confirmed to resolve
+(best-effort — ADR-032; UC-02 F2); `configuration_justification` is non-empty (UC-02 F3);
+`hyperparameters` keys and values conform to `Algorithm.get_parameter_schema()` (ADR-015 extension,
+REF-TASK-0058); `sensitivity_report` is present if `contribution_type == "community"`
+(REF-TASK-0058)
+**Exceptions:** `ValidationError`, `CodeReferenceError`, `InterfaceViolationError` — `implementation`
+was given and does not define all six Algorithm Interface methods as callables (ADR-015; UC-02 F1).
+Never raised when `implementation` is `None`, in which case no interface check runs at all
+(REF-TASK-0058)
 
 #### deprecate_algorithm(id: str, reason: str, superseded_by: str | None = None) → None
 Marks the Algorithm Instance as deprecated. Deprecation is the **only** permitted mutation of an
@@ -233,14 +243,39 @@ Updates mutable fields: `status`, `budget_used`, `completed_at`, `failure_reason
 `cap_reached_at_evaluation`.
 
 #### save_performance_records(run_id: str, records: list[PerformanceRecord]) → None
-Appends Performance Records for the given Run. Records must be in ascending
-`evaluation_number` order.
+Appends Performance Records for the given Run to the primary `.jsonl` file (ADR-001, ADR-002).
+Records must be in ascending `evaluation_number` order.
 
 **Preconditions:** Run exists; `evaluation_number` sequence is strictly monotonic
 **Exceptions:** `ValidationError`, `DuplicateEvaluationError`
 
+#### save_bulk_performance_records(run_id: str) → None
+
+> **Formalized 2026-09-10, REF-TASK-0065.** Previously named only in prose
+> (`10-file-formats.md`), with no signature, precondition or exception list on this interface,
+> although the Reader's read-preference logic (Parquet over `.jsonl`) depends on it existing.
+
+Writes (or regenerates) the secondary `.parquet` file for the given Run from its `.jsonl` file,
+once the Run's PerformanceRecord count reaches `bulk_storage_threshold` (ADR-010). The `.jsonl`
+file is untouched — this method only ever reads it and writes `.parquet`, never the reverse.
+
+**Preconditions:** Run exists; the Run's `.jsonl` file contains at least `bulk_storage_threshold`
+records
+
+**Postconditions:** the `.parquet` file's schema version matches the current §2.6 schema version;
+every record in `.parquet` is identical to the same record in `.jsonl` (round-trip invariant,
+`10-file-formats.md` §3.3)
+
+**Exceptions:** `StorageError` — the `.jsonl` file cannot be read, or the `.parquet` file cannot
+be written (e.g. disk full)
+
 #### get_performance_records(run_id: str) → list[PerformanceRecord]
-Returns all Performance Records for the given Run, sorted ascending by `evaluation_number`.
+Returns all Performance Records for the given Run, sorted ascending by `evaluation_number`. Reads
+`.parquet` in preference to `.jsonl` when both are present (`10-file-formats.md` §3.3).
+
+**Exceptions:** `EntityNotFoundError` — no Run with `run_id` exists (added 2026-09-10,
+REF-TASK-0065, for consistency with every other `get_*` method on this interface). A Run that
+exists but has zero recorded PerformanceRecords yet is not an error — it returns `[]`.
 
 ---
 

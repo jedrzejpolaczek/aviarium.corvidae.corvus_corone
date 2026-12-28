@@ -7,7 +7,7 @@ CONNECTS TO:
   ← §2 entity schemas     : every file described here stores an entity defined in §2
   → ADR-001               : the server-compatibility design constraint that shapes this layout
   → 02-interface-contracts/01-index.md §5 : Repository interface — the layout is its implementation detail
-  → src/corvus_corone/repository/local_file.py : the production implementation of this layout
+  → src/corvus_corone/repository/local_file.py : a prototype of this layout
 -->
 
 ---
@@ -73,7 +73,7 @@ and information-loss manifest keys are in
 ## §3.2 LocalFileRepository internal storage
 
 > **Source:** `corvus_corone.repository.local_file.LocalFileRepository`
-> **Reference implementation:** REF-TASK-0036 / IMPL-010
+> **Prototype implementation:** REF-TASK-0036 / IMPL-010
 > **Verified by:** `tests/unit/test_repository_interface.py` (parametrized over both
 > `InMemoryRepositoryFactory` and `LocalFileRepository`)
 
@@ -175,13 +175,17 @@ pattern: the Runner writes records incrementally during a Run without
 rewriting the entire file. Each line is an independent, self-contained JSON
 object matching the §2.6 schema.
 
-Example `performance_records.jsonl`:
+Example `performance_records.jsonl` (all §2.6 required fields shown; corrected 2026-09-10 —
+this example previously omitted `id`, `schema_version`, `run_id`, `elapsed_time` and
+`is_improvement`):
 ```jsonl
-{"evaluation_number": 1, "objective_value": 4.2346, "best_so_far": 4.2346, "trigger_reason": "scheduled"}
-{"evaluation_number": 2, "objective_value": 3.1416, "best_so_far": 3.1416, "trigger_reason": "both"}
-{"evaluation_number": 5, "objective_value": 1.8743, "best_so_far": 1.8743, "trigger_reason": "scheduled"}
-{"evaluation_number": 50, "objective_value": 0.9012, "best_so_far": 0.9012, "trigger_reason": "scheduled_end_of_run"}
+{"id": "b1f2c3d4-0001-4a4a-8a8a-000000000001", "schema_version": "0.0.4", "run_id": "run-00042", "evaluation_number": 1, "elapsed_time": 0.031, "objective_value": 4.2346, "best_so_far": 4.2346, "is_improvement": true, "trigger_reason": "scheduled"}
+{"id": "b1f2c3d4-0001-4a4a-8a8a-000000000002", "schema_version": "0.0.4", "run_id": "run-00042", "evaluation_number": 2, "elapsed_time": 0.058, "objective_value": 3.1416, "best_so_far": 3.1416, "is_improvement": true, "trigger_reason": "both"}
+{"id": "b1f2c3d4-0001-4a4a-8a8a-000000000003", "schema_version": "0.0.4", "run_id": "run-00042", "evaluation_number": 5, "elapsed_time": 0.140, "objective_value": 1.8743, "best_so_far": 1.8743, "is_improvement": true, "trigger_reason": "scheduled"}
+{"id": "b1f2c3d4-0001-4a4a-8a8a-000000000004", "schema_version": "0.0.4", "run_id": "run-00042", "evaluation_number": 50, "elapsed_time": 1.402, "objective_value": 0.9012, "best_so_far": 0.9012, "is_improvement": false, "trigger_reason": "scheduled_end_of_run"}
 ```
+`current_solution` is omitted above per its own "may be omitted to reduce storage" note (§2.6);
+when present it is one more key, `"current_solution": {...}`, on the same line.
 
 Records are always returned by `runs.get_performance_records()` sorted
 ascending by `evaluation_number`, regardless of write order.
@@ -258,6 +262,8 @@ when present, giving a **20× write and 59× query speedup** (ADR-010 benchmark,
 
 | Column | Arrow type | §2.6 field |
 |---|---|---|
+| `id` | `pa.string()` | `id` (PerformanceRecord UUID) |
+| `schema_version` | `pa.dictionary(pa.int8(), pa.string())` | `schema_version` (one value per Run in the overwhelming majority of cases; dictionary-encoded — see cost note below) |
 | `run_id` | `pa.string()` | `run_id` |
 | `evaluation_number` | `pa.int32()` | `evaluation_number` |
 | `elapsed_time` | `pa.float64()` | `elapsed_time` |
@@ -267,6 +273,12 @@ when present, giving a **20× write and 59× query speedup** (ADR-010 benchmark,
 | `trigger_reason` | `pa.dictionary(pa.int8(), pa.string())` | `trigger_reason` (7-value enum; dictionary-encoded) |
 | `current_solution` | `pa.string()` | `current_solution` (JSON-serialised; null if not stored) |
 
+> **`id` was missing from this table.** ADR-010's own benchmark note states the final schema
+> "adds `id` (the PerformanceRecord UUID)" and measured its cost directly: "increases file size
+> by approximately 8% at 150k records, which is negligible given the 9.3× size reduction over
+> JSON Lines." The column itself had been omitted from this table by oversight; added 2026-09-10
+> together with `schema_version` (REF-TASK-0057).
+>
 > **`best_so_far` is not in the ADR-010 column table.** ADR-010 was accepted before ADR-023 split
 > the single value field in two, and an accepted ADR is not edited. The column is required here
 > because the Invariants below promise that a record read back from Parquet is identical to the
@@ -274,6 +286,19 @@ when present, giving a **20× write and 59× query speedup** (ADR-010 benchmark,
 > cost — "a plain float64 that the benchmark in ADR-010 already assumed" — but did not list this
 > document among the ones it corrects. The partial supersession is now recorded on ADR-010's
 > Status line under the convention set by ADR-025.
+>
+> **`schema_version` cost analysis (REF-TASK-0057).** `id` is high-cardinality — a unique UUID
+> per row — and ADR-010 measured its cost at +8% file size for a real, unavoidably
+> non-compressible column. `schema_version` is the opposite case: low-cardinality, typically
+> exactly **one** distinct value across every record of a Run (the schema version does not change
+> mid-Run). Dictionary encoding stores one dictionary entry plus a small integer index per row, so
+> its marginal Parquet cost is smaller than `id`'s already-accepted 8%, not larger. In the
+> uncompressed `.jsonl` primary format, a `"schema_version":"0.0.4",` key adds roughly 26 bytes
+> per line — comparable in order of magnitude to what the `id` field already costs there (a UUID
+> literal is 36 bytes plus its key), a cost this format already carries for every record. The
+> "written hundreds of thousands of times" concern is real but of the same order ADR-010 already
+> measured and accepted for a costlier column, and directionally smaller for this field because it
+> is dictionary-compressible where `id` is not.
 
 ### Benchmark summary (150,000 records)
 
@@ -295,3 +320,10 @@ Full benchmark method, alternative analysis, and HDF5 rejection rationale: ADR-0
 - A round-trip test is required: records written via `save_bulk_performance_records()`
   and read via `get_performance_records()` must be identical to records stored and
   read via the JSON Lines path for the same Run.
+- **Divergence rule (decided 2026-09-10, REF-TASK-0065):** if `.jsonl` and `.parquet` are ever
+  found to disagree for the same Run — e.g. a process crashed mid-`.parquet`-write, leaving a
+  stale or partial file next to a further-advanced `.jsonl` — `.jsonl` wins unconditionally, for
+  the same reason it is already the source of truth above. `get_performance_records()` detects
+  this by comparing record counts (`.jsonl` line count vs. `.parquet` row count) before trusting
+  `.parquet`; a mismatch triggers the same regeneration path as a schema-version mismatch, not a
+  raised exception — this is a self-healing condition, not a caller-visible error.

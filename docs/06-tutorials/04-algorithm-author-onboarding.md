@@ -174,7 +174,7 @@ class OptunaTPEAdapter:
             trial = self._study.ask()          # ← Contract 4       # line 13
             self._pending.append(trial)                              # line 14
             solutions.append([                                       # line 15
-                trial.suggest_float(v.name, v.bounds[0], v.bounds[1])
+                trial.suggest_float(v.name, v.lower, v.upper)
                 for v in self._space.variables
             ])
         return solutions

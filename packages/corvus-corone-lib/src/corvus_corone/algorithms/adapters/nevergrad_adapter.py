@@ -21,6 +21,12 @@ from __future__ import annotations
 from collections import deque
 from typing import Any
 
+from corvus_corone.exceptions import (
+    IntegrationError,
+    PreconditionViolationError,
+    ValidationError,
+)
+
 
 class NevergradAdapter:
     """Wraps any Nevergrad optimizer behind the Corvus Corone Algorithm Interface.
@@ -98,7 +104,7 @@ class NevergradAdapter:
         try:
             import nevergrad as ng
         except ImportError as exc:
-            raise ImportError(
+            raise IntegrationError(
                 "nevergrad is required for NevergradAdapter. Install it with: pip install nevergrad"
             ) from exc
 
@@ -107,15 +113,15 @@ class NevergradAdapter:
             vtype = var["type"]
             name = var["name"]
             if vtype == "continuous":
-                lo, hi = var["bounds"]
-                params[name] = ng.p.Scalar(lower=float(lo), upper=float(hi))
+                params[name] = ng.p.Scalar(lower=float(var["lower"]), upper=float(var["upper"]))
             elif vtype == "integer":
-                lo, hi = var["bounds"]
-                params[name] = ng.p.Scalar(lower=float(lo), upper=float(hi)).set_integer_casting()
+                params[name] = ng.p.Scalar(
+                    lower=float(var["lower"]), upper=float(var["upper"])
+                ).set_integer_casting()
             elif vtype == "categorical":
                 params[name] = ng.p.Choice(var["choices"])
             else:
-                raise ValueError(
+                raise ValidationError(
                     f"Variable '{name}' has unsupported type '{vtype}'. "
                     f"NevergradAdapter supports: {self.get_supported_variable_types()}"
                 )
@@ -142,7 +148,7 @@ class NevergradAdapter:
         ``search_space.variables`` order.
         """
         if self._optimizer is None:
-            raise RuntimeError("initialize() must be called before suggest()")
+            raise PreconditionViolationError("initialize() must be called before suggest()")
         solutions: list[list[Any]] = []
         for _ in range(batch_size):
             candidate = self._optimizer.ask()
@@ -164,7 +170,7 @@ class NevergradAdapter:
         before the ``tell()`` call because Nevergrad always minimizes internally.
         """
         if self._optimizer is None:
-            raise RuntimeError("initialize() must be called before observe()")
+            raise PreconditionViolationError("initialize() must be called before observe()")
         candidate = self._pending.popleft()
         loss = result.objective_value if self._objective == "minimize" else -result.objective_value
         self._optimizer.tell(candidate, float(loss))
@@ -174,6 +180,19 @@ class NevergradAdapter:
     def get_supported_variable_types(self) -> list[str]:
         """All three Corvus variable types are supported via ng.p parametrization."""
         return ["continuous", "integer", "categorical"]
+
+    # ── Required: parameter schema declaration ────────────────────────────────
+
+    def get_parameter_schema(self) -> list[dict[str, Any]]:
+        """No declared schema.
+
+        NevergradAdapter wraps an arbitrary optimizer looked up by name from
+        ``ng.optimizers.registry`` and forwards ``self._hyperparameters`` to its
+        constructor unexamined — it cannot enumerate that optimizer's accepted
+        keyword arguments ahead of time. An empty list means "no declared
+        constraint", not "no hyperparameters accepted" (03-algorithm-interface.md).
+        """
+        return []
 
     # ── Required: provenance record ───────────────────────────────────────────
 

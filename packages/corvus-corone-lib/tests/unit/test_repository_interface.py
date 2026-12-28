@@ -83,7 +83,6 @@ VALID_STUDY = {
     "algorithm_ids": ["alg-uuid-001"],
     "repetitions": 5,
     "budget": 50,
-    "seed_strategy": "sequential",
     "sampling_strategy": "log_scale_plus_improvement",
     "pre_registered_hypotheses": [{"h0": "No difference", "alpha": 0.05}],
 }
@@ -774,7 +773,7 @@ class TestADR001SwapGuarantee:
     Per ADR-001: swapping ``InMemoryRepositoryFactory`` for ``LocalFileRepository``
     (or any future ``ServerRepository``) must require zero changes to client code.
     Client functions accept ``RepositoryFactory`` — not the concrete type.
-    These tests run the same client functions against both production-ready backends.
+    These tests run the same client functions against both prototype backends.
     """
 
     def test_problem_workflow_in_memory(self) -> None:

@@ -444,29 +444,38 @@ normal approximation. The `exact` option is available in standard scientific Pyt
 
 ### 3.9 Output format per hypothesis
 
-The Analyzer must produce for each tested hypothesis:
+> **Resolved 2026-09-10 (REF-TASK-0055).** This section previously listed one flat table that
+> conflated two things: the pure math result `Analyzer.compare()` returns
+> (`05-analyzer-interface.md`), and the report-level row the Researcher Report's Level 2 section
+> actually renders, which needs Study/ResultAggregate context `compare()` has no reason to
+> return. Naming was reconciled first (the contract's `p_value_adjusted` governs, not this
+> document's prior `corrected_p_value`); this closes the rest by giving each thing its own type
+> instead of forcing one shape to serve both.
 
-> **Not yet reconciled with the contract.** `05-analyzer-interface.md` defines
-> `StatisticalTestResult` with a different field set and different names — `p_value_adjusted`
-> where this table has `corrected_p_value`, and `effect_size` with `effect_size_measure` as two
-> fields where this table nests them. Under ADR-026 this document is authoritative for the
-> procedure, not for field names, so the contract governs wherever the two differ. Which of the
-> fields below the procedure needs and the contract lacks is open as REF-TASK-0055.
+**`StatisticalTestResult`** (`05-analyzer-interface.md`, returned by `compare()`) is the pure,
+per-comparison result: `{ test_name, test_statistic, p_value, p_value_adjusted,
+correction_method, effect_size, effect_size_measure, conclusion_scope, pre_registered }`. Nothing
+in this section adds to that shape — `test_statistic` was the one field missing from it and is
+now part of the contract itself, because it is a raw output of the test, not report context.
 
-| Field | Description |
-|---|---|
-| `hypothesis_id` | Matches `pre_registered_hypotheses` ID from Study record |
-| `test_name` | e.g., `wilcoxon_signed_rank`, `kruskal_wallis` |
-| `n_problems` | Number of Problem Instances used in the test |
-| `n_runs_per_algorithm` | Runs per algorithm (for within-cell aggregation if applicable) |
-| `test_statistic` | Raw test statistic value |
-| `p_value` | Uncorrected p-value |
-| `correction_method` | `holm_bonferroni`, `bonferroni`, or `none` |
-| `corrected_p_value` | After correction (equals `p_value` if `none`) |
-| `alpha` | Declared significance threshold |
-| `reject` | Boolean: `true` if `corrected_p_value ≤ alpha` |
-| `effect_size` | Value and measure name (e.g., `{"measure": "cliffs_delta", "value": 0.42}`; §4.1) |
-| `conclusion_scope` | Explicit scope: algorithm IDs, problem IDs, budget, metric ID |
+**`HypothesisTestSummary`** is the per-hypothesis row the Researcher Report's Level 2 section
+renders (FR-16). It is **not** returned by any Analyzer Interface method — the **Reporting
+Engine** constructs one per pre-registered hypothesis, by pairing the `StatisticalTestResult` for
+that hypothesis's comparison with the Study/ResultAggregate context only the Reporting Engine has
+at report-generation time:
+
+| Field | Description | Source |
+|---|---|---|
+| `hypothesis_id` | Matches the `pre_registered_hypotheses` entry this row reports on | `Study.pre_registered_hypotheses[i]` |
+| `n_problems` | Number of Problem Instances the comparison ran over | `len(conclusion_scope.problem_instance_ids)` |
+| `n_runs_per_algorithm` | Runs per algorithm contributing to the comparison | `ResultAggregate.n_runs`, per algorithm in the comparison |
+| `alpha` | Declared significance threshold for this hypothesis | `TestConfig.alpha` supplied when `compare()` was called |
+| `reject` | `true` if `result.p_value_adjusted ≤ alpha` | Derived when the Reporting Engine assembles the row |
+| `result` | The full `StatisticalTestResult` for this hypothesis | `Analyzer.compare()` |
+
+`HypothesisTestSummary.result.conclusion_scope` is the explicit scope
+(`{ problem_instance_ids, budget, study_type, notes }`, per the contract) — this document does
+not compose a second, differently-shaped scope alongside it.
 
 `conclusion_scope` is the primary mechanism preventing over-generalization (Pitfall 4). It
 must be populated for every result, not only significant ones.

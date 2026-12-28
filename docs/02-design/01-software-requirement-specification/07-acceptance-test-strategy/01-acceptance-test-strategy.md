@@ -36,7 +36,7 @@ A requirement is considered accepted when its designated test category passes.
 | Reproducibility tests | Same Study → identical Result Aggregates on re-execution from archived Artifacts | NFR-REPRO-01; FR-09, FR-10, FR-17, FR-18 | UC-05 |
 | Statistical validity tests | No report is produced if any analysis level is missing or bypassed | NFR-STAT-01; FR-15, FR-16 | UC-01 Step 8 |
 | Pre-registration gate tests | Modification of Study plan after locking is rejected and logged | FR-08 | UC-01 F3 |
-| Validation rejection tests | Invalid entity registrations are rejected with specific errors | FR-02, FR-06, FR-07 | UC-02 F1–F4; UC-04 F1 |
+| Validation rejection tests | Invalid entity registrations are rejected with specific errors | FR-02, FR-06, FR-07 | UC-02 F1–F5; UC-04 F1 |
 | Interoperability tests | Export round-trips produce loadable files; information-loss manifest is produced | NFR-INTEROP-01; FR-23, FR-24, FR-25, FR-26 | UC-06 |
 | Plugin tests | New Algorithm Instance and Problem Instance can be contributed and used without modifying core library | NFR-MODULAR-01; FR-01–FR-07 | UC-02, UC-04 |
 | Constraint enforcement tests | CONST-SCI-01 through CONST-SCI-06 cannot be violated by any API path | FR-21; `05-constraints/01-index.md` Scientific Constraints | UC-03 F1 |
@@ -51,6 +51,9 @@ A requirement is considered accepted when its designated test category passes.
 
 Every FR maps to at least one test file. Files marked ✅ exist; files marked 🚧 are planned
 and will be created as the corresponding feature is implemented.
+
+> **What ✅ means today.** The test file exists and runs against prototype code in `packages/`.
+> It does not mean that the requirement is accepted: the production implementation has not started.
 
 > **On the ✅ marks.** Four rows carried ✅ against
 > `tests/e2e/test_uc01_researcher_study.py` and `tests/e2e/test_uc02_contribute_algorithm.py`,
@@ -73,7 +76,7 @@ and will be created as the corresponding feature is implemented.
 | FR-06 | Reject unpinned code_reference | Validation rejection | ✅ `tests/unit/test_repository_interface.py` |
 | FR-07 | Require non-empty configuration_justification | Validation rejection | ✅ `tests/unit/test_repository_interface.py` |
 | FR-08 | Enforce pre-registration gate; reject modifications after lock | Pre-registration gate | ✅ `tests/unit/test_repository_interface.py` (`StudyAlreadyLockedError` on re-lock, draft → locked transition); 🚧 `tests/e2e/test_uc01_researcher_study.py` (field immutability, timestamped log) |
-| FR-09 | Deterministic seed assignment from seed_strategy | Integration, Reproducibility | 🚧 `tests/e2e/test_uc05_reproducibility.py` |
+| FR-09 | Deterministic seed assignment from root_seed (ADR-017) | Integration, Reproducibility | 🚧 `tests/e2e/test_uc05_reproducibility.py` |
 | FR-10 | Auto-capture execution environment per Experiment | Integration, Reproducibility | 🚧 `tests/e2e/test_uc05_reproducibility.py` |
 | FR-11 | Run isolation — no shared mutable state between Runs | Integration | 🚧 `tests/e2e/test_uc01_researcher_study.py` |
 | FR-12 | Record failed Runs with reason; never skip silently | Integration | 🚧 `tests/e2e/test_uc01_researcher_study.py` |
@@ -127,7 +130,7 @@ FR-34 – FR-38 are `[DEFERRED]` (SRS §4.9, Learner actor, ROADMAP Phase 4) and
 
 ## Reproducibility Test Procedure
 
-**Requirement:** NFR-REPRO-01 — the same Study, executed twice with the same seed strategy and
+**Requirement:** NFR-REPRO-01 — the same Study, executed twice with the same `root_seed` and
 identical software environment, MUST produce bit-identical Result Aggregates.
 
 **Test file:** 🚧 `tests/e2e/test_uc05_reproducibility.py`
@@ -140,7 +143,7 @@ Step 1 — First execution
        - two Algorithm Instances (one native, one NevergradAdapter wrapping a deterministic optimizer)
        - one Problem Instance (deterministic synthetic function; no randomness in evaluate())
        - repetitions = 5, budget = 50
-       - seed_strategy = "sequential_from_42"
+       - root_seed = 42 (ADR-017)
   b. Lock the Study.
   c. Execute the Study. Capture ExperimentRecord A:
        - all RunRecord.seed values
@@ -297,7 +300,8 @@ asserts it against the production implementation.
 **Interface compliance (FR-05, `03-algorithm-interface.md`)**
 
 35. A conforming adapter exposes `initialize`, `suggest`, `observe`,
-    `get_supported_variable_types` and `get_metadata`.
+    `get_supported_variable_types`, `get_parameter_schema` (added 2026-09-10, REF-TASK-0058) and
+    `get_metadata`.
 36. `suggest()` returns a list of solutions whose length equals `batch_size`, for
     `batch_size` of 1 and greater.
 37. Every suggested solution lies within the declared search space bounds.
@@ -308,13 +312,17 @@ asserts it against the production implementation.
 
 **Registration validation (FR-06, FR-07)**
 
-40. An adapter missing `observe` or `suggest` is rejected with `InterfaceViolationError`
-    (UC-02 F1).
-41. A `code_reference` that is not version-pinned is rejected with `CodeReferenceError`
+40. When `implementation` is given and is missing `observe` or `suggest`, registration is
+    rejected with `InterfaceViolationError` (UC-02 F1); when `implementation` is omitted, no
+    such rejection is possible — the check does not run (REF-TASK-0058).
+41. A `code_reference` that is not version-pinned by form is rejected with `CodeReferenceError`
     (UC-02 F2).
 42. An empty `configuration_justification` is rejected with `ValidationError` (UC-02 F3).
 43. A missing required metadata field is rejected with `ValidationError` naming the field
     (UC-02 F4).
+43a. A `contribution_type == "community"` submission with no `sensitivity_report` is rejected
+    with `ValidationError` (UC-02 F5, added 2026-09-10, REF-TASK-0058); the same submission with
+    `contribution_type == "personal"` is accepted without one.
 44. `supported_variable_types` in the metadata matches the value returned by the method.
 
 **Smoke run and isolation**

@@ -12,10 +12,11 @@
 | version | string | yes | Human-readable version for display and citation; never an addressing key (ADR-020). See validation rules |
 | provenance | string | yes | Source of this problem (e.g., `real_ml_task`, `synthetic`, `adapted_from_coco`) |
 | dimensions | int | yes | Number of hyperparameters in the search space |
-| variables | list[object] | yes | List of variable descriptors; each entry has `name`, `type` (`continuous`/`integer`/`categorical`), and `bounds` or `choices` |
+| variables | list[`ContinuousVariable` \| `IntegerVariable` \| `CategoricalVariable`] | yes | List of variable descriptors — see the three shapes below. Formalized 2026-09-10, REF-TASK-0067: this row previously described a generic `object` with `bounds` or `choices`, while FR-02's own acceptance criterion already named `ContinuousVariable` with `lower`/`upper` attributes, which no schema here defined |
 | dependencies | list[object] | no | Known interactions between variables (e.g., conditional activation); empty list if none |
 | objective.type | string | yes | `minimize` or `maximize` |
-| objective.noise_level | string | yes | `deterministic` or `stochastic`; if stochastic, include characterization in notes |
+| objective.noise_level | string | yes | `deterministic` or `stochastic` |
+| objective.noise_characterization | string | required if `noise_level == "stochastic"`, else `null` | The noise model, in the form `"<type> σ=<param>"` (e.g. `"gaussian σ=0.1"`, `"uniform σ=0.05"`). This is the field "include characterization in notes" (above) referred to before this field existed — there was no `notes` field to include it in. Added 2026-09-10, REF-TASK-0066, which is also where the parsing grammar into `ProblemInstanceSummary.noise_level`'s `"<type>_<param>"` form is defined (`04-public-api-contract.md`) |
 | objective.known_optimum | float | no | Known optimal objective value; `null` if unknown |
 | evaluation.budget_type | string | yes | `evaluation_count`, `wall_time`, or `combined` |
 | evaluation.default_budget | int or float | yes | Recommended budget for this problem expressed in units of `budget_type` |
@@ -30,11 +31,32 @@
 | created_at | datetime | yes | ISO 8601 UTC timestamp of creation |
 | last_updated | datetime | yes | ISO 8601 UTC timestamp of the last write. Under ADR-020 the only write after registration is deprecation, so this equals `created_at` for every entity that has not been deprecated |
 
+**Variable descriptor shapes** (added 2026-09-10, REF-TASK-0067):
+
+| Name | Type | Required | Notes |
+| --- | --- | --- | --- |
+| name | string | yes | Variable name, unique within `variables` |
+| type | string | yes | `"continuous"`, `"integer"`, or `"categorical"` — selects which of the three shapes below applies |
+
+`ContinuousVariable` and `IntegerVariable` additionally carry:
+
+| Name | Type | Required | Notes |
+| --- | --- | --- | --- |
+| lower | float (continuous) / int (integer) | yes | Inclusive lower bound |
+| upper | float (continuous) / int (integer) | yes | Inclusive upper bound |
+
+`CategoricalVariable` additionally carries:
+
+| Name | Type | Required | Notes |
+| --- | --- | --- | --- |
+| choices | list[any] | yes | The discrete legal values; at least 2 distinct entries |
+
 **Validation rules:**
 - `dimensions` must equal `len(variables)`
-- For `continuous` and `integer` variables, `bounds[0]` must be strictly less than `bounds[1]`
-- For `categorical` variables, `choices` must contain at least 2 distinct values
+- For `ContinuousVariable`/`IntegerVariable`, `lower` must be strictly less than `upper`
+- For `CategoricalVariable`, `choices` must contain at least 2 distinct values
 - `objective.known_optimum` is required if `real_or_synthetic` is `synthetic` (synthetic problems are expected to have a known optimum)
+- `objective.noise_characterization` is required, in the form `"<type> σ=<param>"`, if `objective.noise_level == "stochastic"`; `null` if `objective.noise_level == "deterministic"`
 - `source_reference` is required if `provenance` is `adapted_from_*` or `real_ml_task`
 - `version` is descriptive metadata for display and citation, never an addressing key (ADR-020). Entities are immutable: a revision is a **new** entity with a new UUID, and the old one is deprecated with `superseded_by` pointing at it. There is no field change to version, because there is no field change
 - `deprecation_reason` is required when `deprecated` is `true`

@@ -51,6 +51,7 @@ noted otherwise.
 | Exception raised | `WARNING` | `method`, `component`, `error_code`, `message` |
 | Seed used | `INFO` | `component`, `seed`, `run_id` |
 | Budget consumed | `INFO` | `run_id`, `eval_number`, `remaining_budget` |
+| Format fallback | `WARNING` | `component`, `run_id`, `from_format`, `to_format`, `reason` (added 2026-09-10, REF-TASK-0065 — covers the `ArrowIOError` Parquet-to-`.jsonl` fallback in `01-data-format/10-file-formats.md` §3.3, previously required by prose with no defined event shape) |
 
 **JSON log event format:**
 ```json
@@ -79,7 +80,16 @@ Every exception MUST carry: `error_code` (string), `message` (human-readable), `
 CorvusError (base)
 ├── ValidationError       — input does not conform to contract
 │   ├── InvalidSolutionError     (§1 Problem)
-│   ├── InterfaceViolationError  (§2 Algorithm, §1 Problem — registered entity does not satisfy its interface)
+│   ├── InterfaceViolationError  (§2 Algorithm only — the registered Algorithm does not satisfy
+│   │                              the Algorithm Interface. Scoped to Algorithm alone by ADR-033,
+│   │                              2026-09-10, REF-TASK-0067: a Problem Instance is a data record, not code
+│   │                              satisfying an interface in the same sense, so it cannot fail an
+│   │                              interface-conformance check — `register_problem()` raises
+│   │                              `ValidationError` for every rejection, never this class)
+│   ├── PreconditionViolationError (§1 Problem, §2 Algorithm — a method was called before a
+│   │                                required precondition was satisfied, e.g. `evaluate()`
+│   │                                before `reset()`, or `suggest()`/`observe()` before
+│   │                                `initialize()`; ADR-015 extension, REF-TASK-0061)
 │   ├── StudyNotLockedError      (§3 Runner)
 │   ├── StudyAlreadyLockedError  (§5 Repository)
 │   ├── ImmutableFieldError      (§5 Repository)
@@ -99,7 +109,8 @@ CorvusError (base)
 └── AnalysisError         — analysis precondition not met
     ├── AnalysisIncompleteError     (§4 Analyzer — a report was requested before all three
     │                                analysis levels completed; FR-15, NFR-STAT-01)
-    ├── ExperimentNotCompleteError  (§4 Analyzer)
+    ├── ExperimentNotCompleteError  (§4 Analyzer; also Ecosystem Bridge —
+    │                                  `cc.preview_export()`/`cc.export()`, REF-TASK-0053)
     ├── RunNotCompleteError         (§4 Analyzer — Run status is not "completed")
     ├── MetricUndefinedError        (§4 Analyzer — metric undefined for the given data)
     └── InsufficientRunsError       (§4 Analyzer)

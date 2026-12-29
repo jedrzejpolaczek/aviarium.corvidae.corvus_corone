@@ -3,9 +3,9 @@
 <!--
 Derived from: MANIFESTO.md, 01-srs/01-SRS.md, C1/C2 architecture, ADR-001,
 docs/03-technical-contracts/02-interface-contracts/01-index.md, docs/03-technical-contracts/01-data-format/01-index.md, docs/03-technical-contracts/03-metric-taxonomy/01-index.md,
-02-statistical-methodology.md, 01-benchmarking-protocol.md,
-scripts/create_github_issues.py
-Generated: 2026-03-04. Updated: 2026-09-10. Update whenever a milestone closes or a new REF-TASK is created.
+02-statistical-methodology.md, 01-benchmarking-protocol.md
+scripts/create_github_issues.py reads this file and creates the issues that are missing on GitHub.
+Generated: 2026-03-04. Updated: 2026-12-28. Update whenever a milestone closes or a new REF-TASK is created.
 -->
 
 ---
@@ -24,17 +24,18 @@ Generated: 2026-03-04. Updated: 2026-09-10. Update whenever a milestone closes o
 | C2 Containers | — | ✅ Container diagram and all 11 container documents written; corrected 2026-09-10, same stale-label finding as C1 |
 | C3 Components | — | ✅ 11 group indexes, decomposition and responsibility only; each component row names the contract that specifies it (ADR-028) |
 | C4 Code | — | — removed by ADR-028; behaviour is specified in `03-technical-contracts/` and nowhere else |
-| Architecture Decision Records | — | ✅ ADR-001..ADR-030 accepted |
+| Architecture Decision Records | — | ✅ ADR-001..ADR-033 accepted |
 | SRS | — | ✅ UC-01..UC-11, FR-01..FR-42, 6 NFRs, 16 constraints, §7 interface requirements, §8 acceptance strategy for every V1 requirement, §9 traceability |
 | Statistical methodology | — | ✅ all seven sections written: three-level framework, Level 1 with VIZ-L1-01..04, Level 2 test selection and correction, Level 3 effect sizes, anytime analysis, uncertainty reporting, pitfalls |
 | Metric taxonomy | REF-TASK-0014 | ✅ 9 metrics, Standard Reporting Set, selection guide; implementation references land with IMPL-011 |
 | Interface contracts | — | ✅ 6 interfaces + cross-cutting; every method carries semantics, preconditions, postconditions and exceptions |
 | Data format | — | ✅ 8 entity schemas (Performance Record gained `schema_version`, REF-TASK-0057), file formats, interoperability mappings, CV-001..CV-024, schema version 0.0.4 |
 | Ecosystem integration | — | ✅ COCO, IOHprofiler and Nevergrad mappings documented; prototypes of the IOH and Nevergrad bridges exist, production bridges not started |
-| Implementation — Core Library | IMPL-000..027 | ⛔ Production implementation not started: IMPL-001..027 open. IMPL-000 (repository setup) done. Prototypes, used to check the specification, exist for IMPL-010, 023 and 025 |
+| Generalization beyond HPO | REF-TASK-0069..0080 | ⛔ Not started: problem types, data and evaluation, plan and execution record contracts. Most of IMPL-001..017 and IMPL-049..061 waits for them |
+| Implementation — Core Library | IMPL-000..027, 049..061 | ⛔ Production implementation not started: IMPL-001..027 and IMPL-049..061 open. IMPL-000 (repository setup) done. Prototypes, used to check the specification, exist for IMPL-010, 023 and 025 |
 | Implementation — Researcher Agent (Pilot V2) | IMPL-028..036 | ⛔ Not started *(post-V1)* |
-| Implementation — Autonomous (Pilot V3) | IMPL-037..047 | ⛔ Not started *(post-V1)* |
-| Learner Actor | REF-TASK-0025..0030, IMPL-044..046 | ⛔ Not started *(post-V1)* |
+| Implementation — Autonomous (Pilot V3) | IMPL-037..043, 047 | ⛔ Not started *(post-V1)* |
+| Learner Actor | REF-TASK-0025..0030, IMPL-044..046, 048 | ⛔ Not started *(post-V1)* |
 
 > **C3 implementability, measured three times.** The test is the audit's verdict criterion: a
 > component is specified from the documentation alone, and every point where a decision has to
@@ -228,7 +229,7 @@ Generated: 2026-03-04. Updated: 2026-09-10. Update whenever a milestone closes o
 
 ## GitHub Milestones
 
-Seven milestones group all open documentation and design tasks. The consistency-audit findings
+Eight milestones group all open documentation and design tasks. The consistency-audit findings
 of 2026-09-09 and 2026-09-10 (REF-TASK-0041..0063) are filed under the topical milestone each
 belongs to, alongside the tasks that established the document they correct — not under a
 separate audit milestone; only what the third, independent 2026-09-10 session could not close
@@ -243,6 +244,7 @@ by editing keeps its own milestone below.
 | Post-V1 — Continuous Improvement | Tasks requiring empirical data from real studies before they can be completed |
 | Learner Actor — Education Platform *(post-V1)* | New actor: C1/SRS/C2 updates, GLOSSARY, tutorials |
 | V1 Consistency — third audit | Four decisions the 2026-09-10 second-session binding measurement could not make by editing: what `seed_strategy` still means after ADR-017, and the three-component gap count (Performance Record Reader, Response Mapper, Instance Validator for Problem Repository) |
+| V1 Generalization — Specification | Algorithms in general, with HPO and classification as the two V1 problem types; a study plan that a program can check; what counts as a deviation from it (REF-TASK-0069..0080) |
 
 ---
 
@@ -661,39 +663,56 @@ by editing keeps its own milestone below.
 
 ## IMPL Phase 1 — corvus_corone Library
 > Core library: Problem/Algorithm interfaces, Runner, Storage, Analysis, Reporting, Orchestrator, Public API.
+>
+> Entries corrected 2026-12-28: they dated from before ADR-013..ADR-033 and named mechanisms those
+> decisions replaced. Requirements and tests of each task are in its GitHub issue; behaviour is
+> specified in `03-technical-contracts/`.
 
-- [ ] **`[IMPL-001]`** Problem Interface — `problems/base.py`: `Problem` ABC, `EvaluationResult`, `SearchSpace`; contract test
-- [ ] **`[IMPL-002]`** Problem Repository — `problems/registry.py`: `@registry.register` decorator, `discover()`, fail-early validation
-- [ ] **`[IMPL-003]`** SearchSpace types — `problems/search_space.py`: `ContinuousVariable`, `IntegerVariable`, `CategoricalVariable` with Pydantic v2
-- [ ] **`[IMPL-004]`** Algorithm Interface — `algorithms/base.py`: `Algorithm` ABC (ask-tell: `suggest`, `observe`, `reset`), `AlgorithmInstanceRecord`, `RunContext`
-- [ ] **`[IMPL-005]`** Algorithm Registry + RandomSearch — `algorithms/registry.py`, `algorithms/random_search.py`; `numpy.random.default_rng` seed handling
+- [ ] **`[IMPL-001]`** Problem Interface — `problems/base.py` · *Part of IMPL-002* · *Depends on: REF-TASK-0071, REF-TASK-0072*
+- [ ] **`[IMPL-002]`** Two problem types — `problems/registry.py`: registration through `cc.register_problem()`, fields checked by type, data loading with change detection, evaluation on the problem side; test answers never reach the algorithm. Includes IMPL-001 and IMPL-003 · *Depends on: REF-TASK-0072, REF-TASK-0073, REF-TASK-0078, IMPL-010*
+- [ ] **`[IMPL-003]`** Search space variable types — `problems/search_space.py`: `ContinuousVariable`, `IntegerVariable`, `CategoricalVariable` · *Part of IMPL-002* · *Depends on: REF-TASK-0071*
+- [ ] **`[IMPL-004]`** Algorithm Interface — `algorithms/base.py`: `initialize`, `suggest`, `observe` · *Part of IMPL-005* · *Depends on: REF-TASK-0073*
+- [ ] **`[IMPL-005]`** Algorithm registration and loading — `algorithms/registry.py`, `algorithms/random_search.py`: registration through `cc.register_algorithm()`, a running algorithm rebuilt from its entry, a stored copy of code that comes from a local file, detection of changed code. Includes IMPL-004 · *Depends on: REF-TASK-0073, REF-TASK-0078, IMPL-010*
 - [ ] **`[IMPL-006]`** Optuna TPE adapter — `algorithms/adapters/optuna_adapter.py` in ≤ 15 lines; tutorial `docs/06-tutorials/04-algorithm-author-onboarding.md` · *Fulfills: REF-TASK-0004*
-- [ ] **`[IMPL-007]`** Experiment Runner — `runner/runner.py`: `deepcopy` isolation per run, determinism test, independence test · *Refs: MANIFESTO Principle 18*
-- [ ] **`[IMPL-008]`** Seed Manager — `runner/seed_manager.py`: `generate_seeds()` via `numpy.random.SeedSequence.spawn()`
-- [ ] **`[IMPL-009]`** Data entities — `storage/entities.py`: `RunRecord`, `PerformanceRecord`, `StudyRecord` (UUID IDs, JSON round-trip) · *Refs: docs/03-technical-contracts/01-data-format/01-index.md, ADR-001*
-- [ ] **`[IMPL-010]`** Repository interface + LocalFileRepository — `storage/repository.py`: `Repository` ABC, `LocalFileRepository`, `RepositoryContractTest` · *Fulfills: REF-TASK-0023* · *Prototype with tests exists in `packages/`; production implementation not started*
-- [ ] **`[IMPL-011]`** Metric taxonomy — `analysis/metrics.py`: `@metric` registry; `QUALITY-BEST_VALUE_AT_BUDGET`, `TIME-EVALUATIONS_TO_TARGET`, `RELIABILITY-SUCCESS_RATE`; implementation refs added to `03-metric-taxonomy/01-index.md` · *Fulfills: REF-TASK-0015*
-- [ ] **`[IMPL-012]`** Statistical analysis — `analysis/statistical.py`: three-level (exploratory summary, Wilcoxon/Kruskal-Wallis + Holm-Bonferroni, Cliff's delta); `ThreeLevelAnalysis.analyze()` requires all three levels · *Fulfills: REF-TASK-0020*
-- [ ] **`[IMPL-013]`** Anytime performance — `analysis/anytime.py`: `compute_anytime_curve`, `compute_ecdf`, `compute_ecdf_area` (empirical normalization per ADR-007, integration domain per ADR-024; LOCF over `best_so_far` per ADR-003 and ADR-023); basic IOHprofiler `.dat` export · *Fulfills: REF-TASK-0016*
-- [ ] **`[IMPL-014]`** Reporting Engine — `reporting/reports.py`: `StudyReport` (required `scope_statement`, `limitations`); Jinja2 templates for researcher + practitioner reports; raises `ValidationError` (ADR-015) when the scope statement or limitations section is absent · *Fulfills: REF-TASK-0019*
-- [ ] **`[IMPL-015]`** Visualizations — `reporting/visualizations.py`: VIZ-L1-01 boxplot, VIZ-L1-02 convergence curves, VIZ-L1-03 ECDF (`plt.step(where='post')`), VIZ-L1-04 violin (n > 50); auto-generated for every report
-- [ ] **`[IMPL-016]`** Study Orchestrator — `orchestrator.py`: `StudyConfig`, `StudyOrchestrator.run()`, diversity validation, `SeedSequence` seed generation, Facade over all modules · *Refs: REF-TASK-0021*
-- [ ] **`[IMPL-017]`** Public API + CLI — `api.py`, `cli.py` (Click): `corvus run`, `corvus list-problems`, `corvus list-algorithms`; `CliRunner` tests · *Refs: REF-TASK-0004, NFR-MODULAR-01*
+- [ ] **`[IMPL-007]`** Sequential Experiment Runner — `runner/runner.py`, `runner/seed_manager.py`: one loop for both problem types, seeds from `root_seed` (ADR-017), records per ADR-002 and ADR-023. Process isolation (FR-11) is IMPL-051. Includes IMPL-008 · *Depends on: REF-TASK-0077, IMPL-002, IMPL-005, IMPL-050, IMPL-051, IMPL-059*
+- [ ] **`[IMPL-008]`** Seed Manager — `runner/seed_manager.py`: seeds spawned from `SeedSequence(root_seed)` in run-plan order (ADR-017) · *Part of IMPL-007*
+- [ ] **`[IMPL-009]`** Data entities — `entities.py`: every entity of the data format contract · *Part of IMPL-010* · *Depends on: REF-TASK-0076, REF-TASK-0077*
+- [ ] **`[IMPL-010]`** Data records and local storage — `entities.py`, `repository/`: identical round trip, invalid data rejected on write, one contract test suite for both backends. Includes IMPL-009 and IMPL-009a · *Fulfills: REF-TASK-0023* · *Prototype with tests exists in `packages/`; production implementation not started* · *Depends on: REF-TASK-0076, REF-TASK-0077, REF-TASK-0078, IMPL-049*
+- [ ] **`[IMPL-011]`** Metrics and result summaries — `analysis/metrics.py`: the mandatory metrics of each problem type, with spread and the count of successful and failed runs; implementation refs added to `03-metric-taxonomy/01-index.md` · *Fulfills: REF-TASK-0015* · *Depends on: REF-TASK-0074, IMPL-052*
+- [ ] **`[IMPL-012]`** Significance testing, correction and effect sizes — `analysis/statistical.py`: the procedure the methodology gives after REF-TASK-0075, including the case of too few problems; results checked against a second library · *Fulfills: REF-TASK-0020* · *Depends on: REF-TASK-0075, IMPL-011*
+- [ ] **`[IMPL-013]`** Anytime performance — `analysis/anytime.py`: progress curves, ECDF and `ANYTIME-ECDF_AREA` (normalization per ADR-007, integration domain per ADR-024, LOCF over `best_so_far` per ADR-003 and ADR-023). Includes IMPL-013a. IOHprofiler export is IMPL-023 · *Fulfills: REF-TASK-0016* · *Proposed for after V1; do not start before REF-TASK-0069 and REF-TASK-0074 decide. HPO steps are recorded in V1 regardless, so curves can be computed later from V1 data* · *Depends on: REF-TASK-0069, REF-TASK-0074, IMPL-007*
+- [ ] **`[IMPL-014]`** Basic study report — `reporting/reports.py`: one HTML report for the researcher with results, deviations and limitations, and no ranking; the number of Reports in V1 is decided by REF-TASK-0069 · *Depends on: REF-TASK-0069, REF-TASK-0077, IMPL-012, IMPL-054*
+- [ ] **`[IMPL-015]`** Report visualizations — `reporting/visualizations.py`: VIZ-L1-01 to VIZ-L1-04 as `02-statistical-methodology.md` §2.1 and ADR-018 define them · *Proposed for after V1; do not start before REF-TASK-0069 decides which visualizations V1 requires. The V1 report (IMPL-014) uses tables until then* · *Depends on: REF-TASK-0069, IMPL-013, IMPL-014*
+- [ ] **`[IMPL-016]`** Integration behind the Python API — `api.py`, `orchestrator.py`: the whole path from plan to report for both problem types, a public surface equal to the contract (FR-39), and a wheel that can be imported after installation · *Refs: REF-TASK-0021* · *Depends on: IMPL-014, IMPL-059*
+- [ ] **`[IMPL-017]`** Command-line interface — `cli.py`: `corvus run`, `list-problems`, `list-algorithms`, `report`, `verify` and `export` as `02-cli-spec.md` defines them (ADR-016), each calling a facade function · *Refs: REF-TASK-0004, NFR-MODULAR-01* · *Depends on: IMPL-049, IMPL-016*
+- [ ] **`[IMPL-049]`** Review process for AI-written code — checklist, marking and review by a second person, for the code of Corvus Corone itself · *Depends on: nothing*
+- [ ] **`[IMPL-050]`** Conformance check before execution — `conformance.py`: compares the plan with hardware, libraries, code and data; a mismatch blocks the start before any run · *Depends on: REF-TASK-0078, IMPL-017a*
+- [ ] **`[IMPL-051]`** Process isolation — `runner/isolation.py`: every run in its own process (FR-11), crashes detected and recorded, on Linux, macOS and Windows · *Depends on: REF-TASK-0073, IMPL-049*
+- [ ] **`[IMPL-052]`** Budget enforcement and failed runs — no algorithm takes more steps than planned; a failed run keeps its cause and time; one meaning of `budget_exhausted` · *Depends on: REF-TASK-0077, REF-TASK-0078, IMPL-007, IMPL-060*
+- [ ] **`[IMPL-053]`** Short trial run — `runner/trial.py`: each algorithm is tried briefly, its result is not shown, and trial data stays out of the analysis · *Depends on: REF-TASK-0077, IMPL-007, IMPL-052*
+- [ ] **`[IMPL-054]`** Conformance check after execution — `conformance.py`: lists deviations from the plan as facts, without judging the study · *Depends on: REF-TASK-0077, REF-TASK-0078, IMPL-050, IMPL-052*
+- [ ] **`[IMPL-055]`** Raw data export — `export/raw_data.py`: all runs, including failed ones, in JSON and CSV (FR-22) · *Depends on: IMPL-052*
+- [ ] **`[IMPL-056]`** End-to-end and reproducibility tests — the whole path for both problem types, and two identical runs of the same plan (NFR-REPRO-01) · *Depends on: IMPL-016, IMPL-061*
+- [ ] **`[IMPL-057]`** Seeded-fault evaluation — one command runs every case of the catalogue and tables what was detected, missed or falsely reported · *Depends on: REF-TASK-0078, IMPL-016, IMPL-061*
+- [ ] **`[IMPL-058]`** User documentation and worked example — a guide from installation to report, with its code and commands run in the tests · *Depends on: REF-TASK-0079, IMPL-016, IMPL-017*
+- [ ] **`[IMPL-059]`** Minimal path from plan to result — one script that runs in CI and exposes errors between components early · *Depends on: IMPL-010, IMPL-051*
+- [ ] **`[IMPL-060]`** Time limit — `runner/time_limit.py`: a run that exceeds the limit from the plan is stopped and the others continue · *Depends on: REF-TASK-0076, REF-TASK-0078, IMPL-051*
+- [ ] **`[IMPL-061]`** Stopping child processes — `runner/process_tree.py`: processes started by an algorithm are stopped with it · *Depends on: REF-TASK-0078, IMPL-060*
 
 ---
 
 ## IMPL Phase 2 — Repo Closure
 > ADRs, bulk storage after spike, ecosystem bridges (IOHprofiler/COCO/Nevergrad), LLM tools.
 
-- [ ] **`[IMPL-017a]`** Study design guidance — FR-27..FR-31: `lock_study()` reports every unresolved decision at once with its consequence; `sampling_strategy` becomes required, `root_seed` is chosen automatically at this call (`seed_strategy` retracted, REF-TASK-0064); every validation message names the rule it enforces; the ADR-009 diversity floor is checked with the exploratory escape hatch · *Fulfills: FR-27, FR-28, FR-29, FR-30, FR-31; acceptance criterion in NFR-USABILITY-01*
-- [ ] **`[IMPL-009a]`** PerformanceRecord carries `best_so_far` alongside `objective_value`; the Runner maintains the running best; anytime reconstruction reads `best_so_far` · *Fulfills: ADR-023*
-- [ ] **`[IMPL-013a]`** ECDF_AREA integrates over the full Budget; the reference case asserts `0.4375` · *Fulfills: ADR-024*
-- [ ] **`[IMPL-018]`** ADR-006 + ADR-022: Technical constraints — `pyproject.toml` `requires-python = ">=3.10"`, AGPL-3.0-or-later (ADR-022 supersedes the MIT clause of ADR-006), optional extras (`optuna`, `rag`, `all`) · *Fulfills: REF-TASK-0011*
+- [ ] **`[IMPL-017a]`** Study design guidance — FR-27..FR-31: `lock_study()` reports every unresolved decision at once with its consequence; `sampling_strategy` becomes required, `root_seed` is chosen automatically at this call (`seed_strategy` retracted, REF-TASK-0064); every validation message names the rule it enforces; the ADR-009 diversity floor is checked with the exploratory escape hatch · *Fulfills: FR-27, FR-28, FR-29, FR-30, FR-31; acceptance criterion in NFR-USABILITY-01* · *Depends on: REF-TASK-0076, REF-TASK-0078, IMPL-002, IMPL-005, IMPL-010*
+- [ ] **`[IMPL-009a]`** PerformanceRecord carries `best_so_far` alongside `objective_value`; the Runner maintains the running best; anytime reconstruction reads `best_so_far` · *Fulfills: ADR-023* · *The record field is part of IMPL-010, the running best of IMPL-007* · *Part of IMPL-010*
+- [ ] **`[IMPL-013a]`** ECDF_AREA integrates over the full Budget; the reference case asserts `0.4375` · *Fulfills: ADR-024* · *Part of IMPL-013*
+- [ ] **`[IMPL-018]`** Publish the V1 release — tagged version, `CHANGELOG`, known limitations, installation with `pip`, closed pre-launch checklist and a recorded review of every change. The technical constraints this entry first described (ADR-006, ADR-022: Python 3.10, AGPL-3.0-or-later) are already in `pyproject.toml` · *Fulfills: REF-TASK-0011* · *Depends on: REF-TASK-0079, REF-TASK-0080, IMPL-017, IMPL-049, IMPL-056, IMPL-057, IMPL-058*
 - [ ] **`[IMPL-019]`** ADR-007 + ADR-008: ECDF_AREA normalization (empirical min/max, limitations documented) + Standard Reporting Set definition; update `03-metric-taxonomy/01-index.md §3` · *Fulfills: REF-TASK-0016, REF-TASK-0017*
-- [ ] **`[IMPL-020]`** ADR-009 + 02-statistical-methodology.md: diversity requirements (≥5 problems, ≥2 dimensionality ranges); Level 1 VIZ-L1-01..03 spec in §2; Wilcoxon/Kruskal decision tree in §3 · *Fulfills: REF-TASK-0019, REF-TASK-0020, REF-TASK-0021*
-- [ ] **`[IMPL-021]`** Sensitivity documentation — `SensitivityReport(BaseModel)` in `storage/entities.py`, `docs/03-technical-contracts/01-data-format/03-algorithm-instance.md`, `01-contribution-guide.md §2` · *Fulfills: REF-TASK-0022*
+- [ ] **`[IMPL-020]`** ADR-009 + 02-statistical-methodology.md: diversity requirements (≥5 problems, ≥2 dimensionality ranges); Level 1 VIZ-L1-01..03 spec in §2; test decision tree in §3, whose branch for more than two algorithms is reopened by REF-TASK-0075 · *Fulfills: REF-TASK-0019, REF-TASK-0020, REF-TASK-0021*
+- [ ] **`[IMPL-021]`** Sensitivity documentation — `SensitivityReport(BaseModel)` in `entities.py`, `docs/03-technical-contracts/01-data-format/03-algorithm-instance.md`, `01-contribution-guide.md §2` · *Fulfills: REF-TASK-0022*
 - [ ] **`[IMPL-022]`** Bulk PerformanceRecord storage — ADR-010 (decided from benchmark evidence); `LocalFileRepository.save_bulk_records()`; round-trip test · *Fulfills: REF-TASK-0024*
-- [ ] **`[IMPL-023]`** IOHprofiler bridge — `bridge/iohprofiler.py`: full `.dat` export + `.meta.json` sidecar (seed, run_id, wall_time); round-trip test; `docs/03-technical-contracts/01-data-format/10-file-formats.md` mapping table · *Fulfills: REF-TASK-0007* · *Prototype with tests exists in `packages/`; production implementation not started*
+- [ ] **`[IMPL-023]`** IOHprofiler bridge — `bridge/iohprofiler.py`: full `.dat` export + `.meta.json` sidecar (seed, run_id, wall_time); round-trip test; `docs/03-technical-contracts/01-data-format/10-file-formats.md` mapping table · *Fulfills: REF-TASK-0007* · *Prototype with tests exists in `packages/` as `export/ioh_exporter.py`; production implementation not started*
 - [ ] **`[IMPL-024]`** COCO bridge — `bridge/coco_exporter.py`; continuous-only warning; `docs/03-technical-contracts/01-data-format/10-file-formats.md` mapping with documented data loss · *Fulfills: REF-TASK-0005*
 - [ ] **`[IMPL-025]`** Nevergrad adapter — `algorithms/adapters/nevergrad_adapter.py`; `ng.p.Dict` → `SearchSpace`; tutorial; `docs/03-technical-contracts/01-data-format/10-file-formats.md` mapping · *Fulfills: REF-TASK-0006* · *Prototype exists in `packages/`, without automated tests; production implementation not started*
 - [ ] **`[IMPL-026]`** LLM-as-judge — `analysis/llm_judge.py`: `ManifestoReview` Pydantic model, `StudyDesignJudge.review()`, Ollama structured output; optional `corvus-corone[llm]` extra
@@ -741,6 +760,7 @@ by editing keeps its own milestone below.
 - [ ] **`[IMPL-044]`** Algorithm Visualization Engine — `learner/visualization_engine.py`: convergence animation, parameter sensitivity heatmap, search trajectory, Pareto front, algorithm genealogy timeline · *Refs: REF-TASK-0027, UC-07*
 - [ ] **`[IMPL-045]`** Socratic Guide — `v2_researcher/agents/socratic_guide.py`: LangGraph node activated by `state["interaction_mode"] == "socratic"`, generates bridging questions, never direct answers; CLI `--mode socratic` · *Fulfills: REF-TASK-0028, UC-09*
 - [ ] **`[IMPL-046]`** Algorithm Genealogy — `learner/genealogy.py` + `learner/data/genealogy_data.json`: `AlgorithmNode`, `Genealogy` directed graph, lineage (MAB 1933 → BayesOpt 1998 → TPE 2011) and CMA-ES/NSGA-II history; tutorial `docs/06-tutorials/07-learner-algorithm-genealogy.md` · *Refs: REF-TASK-0030, UC-10*
+- [ ] **`[IMPL-048]`** Contextual Algorithm Help — `learner/algorithm_help.py`: how, why and where explanations of established algorithm mechanics; open research questions are redirected to Socratic mode · *Refs: REF-TASK-0026, UC-08*
 
 ---
 
@@ -784,11 +804,26 @@ REF-TASK-0024 spike ──► IMPL-022 bulk storage (ADR-010)
 
 REF-TASK-0037 (public API contract) ──► IMPL-017 (Public API + CLI)
 
-Phase 0 ──► Phase 1 (IMPL-001..017) ──► Phase 2 (IMPL-018..027)
+REF-TASK-0069 (scope) ──► 0070 (worked examples) ──► 0071 (problem types)
+REF-TASK-0071 ──► 0072 (data, evaluation) ──► 0073 (algorithm interface)
+REF-TASK-0071 ──► 0074 (metrics) ──► 0075 (statistics)
+REF-TASK-0071..0075 ──► 0076 (study plan) ──► 0077 (execution record) ──► 0078 (seeded faults)
+REF-TASK-0071/0072 ──► IMPL-001/002/003    REF-TASK-0073 ──► IMPL-004/005/007
+IMPL-049 ──► 010/051 ──► 059    IMPL-010 ──► 005/002 ──► 017a ──► 050 ──► 007
+IMPL-051 ──► 060 ──► 061        IMPL-007/060 ──► 052 ──► 053/054/055/011
+IMPL-011 ──► 012 ──► 014 ──► 016 ──► 017/056/057 ──► 058 ──► 018 (release)
+
+REF-TASK-0069/0074 ──► IMPL-013 ──► IMPL-015 (proposed for after V1)
+
+REF-TASK-0071 ──► 0079 (glossary)          REF-TASK-0079/0080 ──► IMPL-018 (release)
+REF-TASK-0074 ──► IMPL-011                 REF-TASK-0075 ──► IMPL-012
+REF-TASK-0076 ──► IMPL-009/010/016/017     REF-TASK-0077 ──► IMPL-007/009/010/011/014
+
+Phase 0 ──► Phase 1 (IMPL-001..017, 049..061) ──► Phase 2 (IMPL-018..027)
                                                     │
                                           ──► Phase 3a (IMPL-028..036) V2 Researcher
                                           ──► Phase 3b (IMPL-037..043, 047) V3 Autonomous
-                                          ──► Phase 4  (IMPL-044..046) Learner Actor
+                                          ──► Phase 4  (IMPL-044..046, 048) Learner Actor
 
 REF-TASK-0016 (ECDF) ──► IMPL-013/019    REF-TASK-0020 (test tree) ──► IMPL-012/020
 REF-TASK-0021 (diversity) ──► IMPL-016/020
@@ -899,6 +934,74 @@ REF-TASK-0025 ──► 0026 ──► 0027 ──► 0028 ──► 0029 ──
 
 ---
 
+## Milestone: V1 Generalization — Specification
+> V1 covers algorithms in general, with two problem types: HPO and classification. These tasks
+> change the specification first; the implementation tasks they block follow the changed
+> contracts. The full text of each task, with the decisions it has to make, is in its GitHub issue.
+
+- [ ] **[REF-TASK-0069] Redefine the V1 scope: algorithms in general, with HPO as one problem type**
+  - *Problem:* the MANIFESTO and the SRS describe a system for hyperparameter optimization only, while V1 is to cover comparative studies of algorithms in general, with two problem types: HPO and classification.
+  - *Outcome:* an approved MANIFESTO change, an updated V1 Release Scope and a new ADR.
+  - *Done when:* every conflict listed in the issue has a decision or a named task that will make it, and the maintainer has approved the MANIFESTO change.
+  - *Depends on:* nothing
+- [ ] **[REF-TASK-0070] Work through one HPO study and one classification study on paper**
+  - *Problem:* the shared design for two problem types has not been tested on a complete study.
+  - *Outcome:* two complete worked examples and a table of common, type-specific and removable fields.
+  - *Done when:* both examples pass through every step without invented fields, and every place that does not fit has a named task.
+  - *Depends on:* REF-TASK-0069
+- [ ] **[REF-TASK-0071] Define problem types in the requirements and the Problem Instance contract**
+  - *Problem:* `02-problem-instance.md` has no problem type and requires hyperparameter fields of every problem; FR-33 and CV-021 require a spread that has no meaning for classification.
+  - *Outcome:* requirements and a contract with two problem types, and an explanation of how to add another.
+  - *Done when:* both examples from REF-TASK-0070 can be written in the new contract, and a problem missing a field its type requires does not conform to it.
+  - *Depends on:* REF-TASK-0070
+- [ ] **[REF-TASK-0072] Bind data and evaluation code to the Problem Instance**
+  - *Problem:* no contract field identifies the data, its checksum, the train/test split or the version of the evaluation code.
+  - *Outcome:* the data and evaluation part of the problem contract, and the rule for passing data to an algorithm.
+  - *Done when:* the problem record shows which code and which data will be used, and the contract says explicitly what the algorithm does not receive.
+  - *Depends on:* REF-TASK-0071
+- [ ] **[REF-TASK-0073] Extend the Algorithm Interface to both problem types**
+  - *Problem:* `initialize` cannot receive task data, an algorithm cannot declare the problem types it supports, and no contract says how a registry entry becomes a running algorithm.
+  - *Outcome:* an extended interface contract and two minimal algorithms, one multi-step and one single-step.
+  - *Done when:* both algorithms pass a shared conformance test, an algorithm with a missing method fails it, and the path from registry entry to execution is described without gaps.
+  - *Depends on:* REF-TASK-0071, REF-TASK-0072
+- [ ] **[REF-TASK-0074] Define the mandatory metrics for each problem type**
+  - *Problem:* the Standard Reporting Set is one fixed list with no classification metrics, and `RELIABILITY-SUCCESS_RATE` needs a target the Study does not contain.
+  - *Outcome:* a list of mandatory metrics per type and a hand-calculated example.
+  - *Done when:* every metric has a definition, a direction and a rule for failed runs, and the example has expected numbers for both types.
+  - *Depends on:* REF-TASK-0071
+- [ ] **[REF-TASK-0075] Decide the test, correction and effect size, and what happens with too few problems**
+  - *Problem:* the test for more than two algorithms ignores the paired design that the methodology itself declares, and with the ADR-009 floor of five problems a two-sided exact Wilcoxon test cannot reach 0.05.
+  - *Outcome:* a corrected methodology and a hand-calculated example.
+  - *Done when:* for two and for more than two algorithms it is clear which test, correction and effect size apply, the example has expected numbers, and the case of too few problems has a described path.
+  - *Depends on:* REF-TASK-0071, REF-TASK-0074
+- [ ] **[REF-TASK-0076] Complete the Study contract so that a program can check the whole plan**
+  - *Problem:* the Study has no significance threshold, correction method, time limit or required environment, and the budget and `study_type` differ between the record and the API.
+  - *Outcome:* a complete plan contract with one valid and several invalid example files.
+  - *Done when:* every field has a type and a validation rule, each invalid file names the rule it breaks, and step-recording fields are required only for multi-step types.
+  - *Depends on:* REF-TASK-0071, REF-TASK-0072, REF-TASK-0073, REF-TASK-0074, REF-TASK-0075
+- [ ] **[REF-TASK-0077] Define the execution record and what counts as a deviation from the plan**
+  - *Problem:* CV-015 and `cc.generate_reports()` each wait for the other, dependency versions have no field, `n_runs` has two meanings, and no contract defines a deviation or a trial run.
+  - *Outcome:* a record contract and a table of what is recorded, when it is checked and what happens on a mismatch.
+  - *Done when:* every item of the plan has a check in the table or the note "cannot be checked", and a study can reach the completed state without a deadlock.
+  - *Depends on:* REF-TASK-0076
+- [ ] **[REF-TASK-0078] Write the seeded-fault catalogue before the checks exist**
+  - *Problem:* nothing states in advance which faults the conformance checks must detect.
+  - *Outcome:* a catalogue of faulty and correct cases, with the expected reaction and stage of detection.
+  - *Done when:* every check has at least one faulty and one correct case, and the expectations are in the repository history before the code of the checks.
+  - *Depends on:* REF-TASK-0076, REF-TASK-0077
+- [ ] **[REF-TASK-0079] Generalize the glossary and requirements beyond HPO**
+  - *Problem:* the glossary and the requirements describe the whole system in terms of HPO, which contradicts the wider scope.
+  - *Outcome:* a corrected glossary and requirements, and a list of the places where HPO stays on purpose.
+  - *Done when:* every occurrence of "HPO" in the glossary and the requirements is corrected or is on that list.
+  - *Depends on:* REF-TASK-0071
+- [ ] **[REF-TASK-0080] Address the external methodology review**
+  - *Problem:* comments from an external review of the plan and the analysis rules need a place where each one is decided before the release.
+  - *Outcome:* a list of comments with their status, and corrected rules or code.
+  - *Done when:* every comment received before the release is implemented, rejected with a reason or listed in the known limitations, and the end-to-end tests and the seeded-fault evaluation pass again. If there is no review, the task ends with a record of its absence.
+  - *Depends on:* IMPL-012, the end-to-end tests and the seeded-fault evaluation; optionally the review itself
+
+---
+
 ## Open Tasks Index
 
 ### Documentation Tasks (REF-TASK)
@@ -943,30 +1046,56 @@ Documentation tasks:
 - [x] **REF-TASK-0065** — Performance Record Reader: `save_bulk_performance_records()` formalized, `EntityNotFoundError`, format-fallback log event, divergence rule
 - [x] **REF-TASK-0066** — Response Mapper: `MetricStatistics` nullable + documented, `n_runs`/`n_successful` reconciled, `noise_characterization` field added, rename notes, `budget_exhausted` mapped
 - [x] **REF-TASK-0067** — Instance Validator: `InterfaceViolationError` scoped to Algorithm (ADR-033), variable types formalized, provenance clarified, list-based message format
+- [ ] **REF-TASK-0069** — scope of V1: algorithms in general, HPO as one problem type
+- [ ] **REF-TASK-0070** — one HPO study and one classification study worked through on paper
+- [ ] **REF-TASK-0071** — problem types in the requirements and the Problem Instance contract
+- [ ] **REF-TASK-0072** — data, split and evaluation code bound to the Problem Instance
+- [ ] **REF-TASK-0073** — Algorithm Interface extended to both problem types
+- [ ] **REF-TASK-0074** — mandatory metrics for each problem type
+- [ ] **REF-TASK-0075** — test, correction, effect size, and the case of too few problems
+- [ ] **REF-TASK-0076** — Study contract a program can check in full
+- [ ] **REF-TASK-0077** — execution record and deviations from the plan
+- [ ] **REF-TASK-0078** — seeded-fault catalogue, written before the checks
+- [ ] **REF-TASK-0079** — glossary and requirements generalized beyond HPO
+- [ ] **REF-TASK-0080** — external methodology review addressed
 
 ### Implementation Tasks (IMPL)
 
 | Task | Phase | Key Output |
 |---|---|---|
 | IMPL-000 — Monorepo setup | Phase 0 | uv workspace, pyproject.toml, CI skeleton |
-| IMPL-001 — Problem Interface | Phase 1 | `problems/base.py`, contract test |
-| IMPL-002 — Problem Repository | Phase 1 | `problems/registry.py`, `@register` decorator |
-| IMPL-003 — SearchSpace types | Phase 1 | `problems/search_space.py`, Pydantic v2 |
-| IMPL-004 — Algorithm Interface | Phase 1 | `algorithms/base.py`, ask-tell ABC |
-| IMPL-005 — Algorithm Registry + RandomSearch | Phase 1 | `algorithms/registry.py`, `random_search.py` |
+| IMPL-001 — Problem Interface | Phase 1 | `problems/base.py`; part of IMPL-002 |
+| IMPL-002 — Two problem types | Phase 1 | `problems/registry.py`, example problems of both types |
+| IMPL-003 — Search space types | Phase 1 | `problems/search_space.py`; part of IMPL-002 |
+| IMPL-004 — Algorithm Interface | Phase 1 | `algorithms/base.py`; part of IMPL-005 |
+| IMPL-005 — Algorithm registration and loading | Phase 1 | `algorithms/registry.py`, `random_search.py` |
 | IMPL-006 — Optuna TPE adapter | Phase 1 | `adapters/optuna_adapter.py`, tutorial |
-| IMPL-007 — Experiment Runner | Phase 1 | `runner/runner.py`, determinism tests |
-| IMPL-008 — Seed Manager | Phase 1 | `runner/seed_manager.py`, SeedSequence |
-| IMPL-009 — Data entities | Phase 1 | `storage/entities.py`, UUID + JSON round-trip |
-| IMPL-010 — Repository + LocalFileRepository | Phase 1 | `storage/repository.py`, contract tests |
-| IMPL-011 — Metric taxonomy | Phase 1 | `analysis/metrics.py`, 03-metric-taxonomy/01-index.md refs |
-| IMPL-012 — Statistical analysis | Phase 1 | `analysis/statistical.py`, ThreeLevelAnalysis |
-| IMPL-013 — Anytime performance | Phase 1 | `analysis/anytime.py`, ECDF, basic .dat export |
-| IMPL-014 — Reporting Engine | Phase 1 | `reporting/reports.py`, Jinja2 templates |
-| IMPL-015 — Visualizations | Phase 1 | `reporting/visualizations.py`, VIZ-L1-01..04 |
-| IMPL-016 — Study Orchestrator | Phase 1 | `orchestrator.py`, StudyConfig, Facade |
-| IMPL-017 — Public API + CLI | Phase 1 | `api.py`, `cli.py`, corvus run/list commands · *Blocked on REF-TASK-0037* |
-| IMPL-018 — ADR-006 technical constraints | Phase 2 | ADR-006, pyproject.toml finalized |
+| IMPL-007 — Sequential Experiment Runner | Phase 1 | `runner/runner.py` |
+| IMPL-008 — Seed Manager | Phase 1 | `runner/seed_manager.py`; part of IMPL-007 |
+| IMPL-009 — Data entities | Phase 1 | `entities.py`; part of IMPL-010 |
+| IMPL-010 — Data records and local storage | Phase 1 | `entities.py`, `repository/`, contract tests |
+| IMPL-011 — Metrics and result summaries | Phase 1 | `analysis/metrics.py`, 03-metric-taxonomy/01-index.md refs |
+| IMPL-012 — Significance testing and effect sizes | Phase 1 | `analysis/statistical.py` |
+| IMPL-013 — Anytime performance | Phase 1 | `analysis/anytime.py`, progress curves, ECDF; proposed for after V1 |
+| IMPL-014 — Basic study report | Phase 1 | `reporting/reports.py`, HTML template |
+| IMPL-015 — Report visualizations | Phase 1 | `reporting/visualizations.py`, VIZ-L1-01..04; proposed for after V1 |
+| IMPL-016 — Integration behind the Python API | Phase 1 | `api.py`, `orchestrator.py` |
+| IMPL-017 — Command-line interface | Phase 1 | `cli.py`, the six commands of `02-cli-spec.md` |
+| IMPL-017a — Plan creation, validation and locking | Phase 2 | `orchestrator.py` |
+| IMPL-049 — Review process for AI-written code | Phase 1 | contribution guide, pull request template |
+| IMPL-050 — Conformance check before execution | Phase 1 | `conformance.py` |
+| IMPL-051 — Process isolation | Phase 1 | `runner/isolation.py` |
+| IMPL-052 — Budget enforcement and failed runs | Phase 1 | budget and failure tests |
+| IMPL-053 — Short trial run | Phase 1 | `runner/trial.py` |
+| IMPL-054 — Conformance check after execution | Phase 1 | list of deviations |
+| IMPL-055 — Raw data export | Phase 1 | `export/raw_data.py` |
+| IMPL-056 — End-to-end and reproducibility tests | Phase 1 | tests in CI |
+| IMPL-057 — Seeded-fault evaluation | Phase 1 | results table |
+| IMPL-058 — User documentation and worked example | Phase 1 | tutorials, example |
+| IMPL-059 — Minimal path from plan to result | Phase 1 | example script, CI test |
+| IMPL-060 — Time limit | Phase 1 | `runner/time_limit.py` |
+| IMPL-061 — Stopping child processes | Phase 1 | `runner/process_tree.py` |
+| IMPL-018 — Publish the V1 release | Phase 2 | tagged version, installation with `pip` |
 | IMPL-019 — ADR-007 + ADR-008 ECDF + SRS | Phase 2 | ADR-007/008, 03-metric-taxonomy/01-index.md §3 |
 | IMPL-020 — ADR-009 + statistical-methodology | Phase 2 | ADR-009, 02-statistical-methodology.md §2/§3 |
 | IMPL-021 — Sensitivity documentation | Phase 2 | SensitivityReport schema, docs/03-technical-contracts/01-data-format/03-algorithm-instance.md |
@@ -996,3 +1125,4 @@ Documentation tasks:
 | IMPL-045 — Socratic Guide | Phase 4 | `agents/socratic_guide.py`, --mode socratic |
 | IMPL-046 — Algorithm Genealogy | Phase 4 | `learner/genealogy.py`, genealogy_data.json |
 | IMPL-047 — Portfolio | Phase 3b | README, docs/architecture.md, demo scripts | <!-- check-docs: planned -->
+| IMPL-048 — Contextual Algorithm Help | Phase 4 | `learner/algorithm_help.py` |
